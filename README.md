@@ -1,29 +1,100 @@
-# ShrikeFly — Quantized Connectome-Derived *Drosophila* SNN on Vicharak Shrike-Fi
+# ShrikeFly — Quantized Biological Fly Brain AI on Vicharak Shrike-Fi (ESP32-S3)
 
-**ShrikeFly** extracts an authentic **4,800-neuron** chemical-synaptic subcircuit from the **FlyWire FAFB v783** adult *Drosophila melanogaster* connectome (LPLC2/LC4 looming-escape descending pathway + Central Complex EPG/PEN/PEG/Delta7/ER/PFL navigation & heading compass), compiles it into a strict CRC-checked compressed binary image (`.sfly`), executes bit-exact fixed-point LIF simulation on the **ESP32-S3** (internal SRAM only, **PSRAM disabled**), and streams framed binary telemetry over USB CDC to a GPU-batched **3D Ursina Interactive Neuroscience Laboratory**.
+**ShrikeFly** brings an authentic biological neural network to microcontroller hardware: it extracts a **4,800-neuron, 46,438-synapse** *Drosophila melanogaster* brain circuit from the **FlyWire FAFB v783** whole-brain connectome, **quantizes it from `FP32` down to `Q8V16` fixed-point integer math** (`INT8` synaptic weights, `INT16` voltages, `INT32` accumulators), and runs it live inside the **208.35 KiB internal SRAM** of a **Vicharak Shrike-Fi (ESP32-S3 @ 240 MHz)** — with zero PSRAM and zero cloud/GPU dependency.
+
+Your Mac acts purely as the **Control Center & sensory/body interface** via a native **`1.3M` C++/OpenGL/ImGui desktop app** (`build/ShrikeFlyControl`), while **100% of neural spiking, synaptic propagation, lesioning/strokes, heading decoding, and escape decisions happen on the ESP32-S3**.
 
 ---
 
-## Architecture Overview
+## Why Edge-Quantized Connectome AI?
 
+Instead of training a black-box neural network from scratch, ShrikeFly compiles real biological connectome wiring into a deterministic **Spiking Neural Network (SNN)**:
+
+- **Real Biological Circuits (`FlyWire v783`):** Combines the **Central Complex Heading Compass** (`EPG`, `PEN`, `Delta7`, `ER` sun landmark & `PFL` L/R leg steering) with the **Visual Looming Escape Reflex** (`LPLC2/LC4` eyes -> `2` **Giant Fiber (`GF`)** jump-takeoff command neurons).
+- **`FP32` -> `Q8V16` Quantization (`2.5×+` Memory Reduction):** Compresses full-precision connectome storage (`528.5 KiB` FP32) down to a **`173.63 KiB`** CRC-verified `.sfly` image (`model_q8v16.sfly`) + **`35.5 KiB`** runtime state (`208.35 KiB` total internal SRAM), verified bit-exact across **`57/57`** parity tests between Python reference, host C++, and ESP32-S3 firmware.
+- **Hardware-Native Execution on Vicharak Shrike-Fi:** Core 1 executes the SNN kernel continuously while Core 0 streams **COBS + CRC-32/ISO-HDLC** binary telemetry, 37-cluster firing rates, and optional **4,800-bit per-neuron spike rasters** over USB to macOS.
+
+---
+
+## System Architecture
+
+```text
+Offline Pipeline (tools/ + reference/)
+  FlyWire v783 Connectome (annotations TSV + connections Parquet)
+    -> extract_flywire.py  : 4,800 neurons, 326,175 raw edges
+    -> compile_model.py    : Quantizes FP32 -> Q8V16 (173.63 KiB build/model_q8v16.sfly)
+    -> validate_graph.py   : CRC-32 / SHA-256, CSR, and C++ memory layout checks
+
+Live Edge Brain — Vicharak Shrike-Fi (ESP32-S3 @ 240 MHz, 8 MB Flash, PSRAM Off)
+  LittleFS (/model.sfly) -> Zero-Copy Internal SRAM Loader (208.35 KiB total)
+    -> Core 1 : Deterministic Q8V16 LIF Spiking Kernel + Sensory + Motor/Compass Decode
+    -> Core 0 : Non-blocking COBS + CRC-32 Binary Protocol v1 over USB (CDC / UART)
+
+Desktop Control Center — Native macOS C++17 / ObjC++ / OpenGL 3.2 (build/ShrikeFlyControl)
+  desktop_cpp/src/ (4,504 LOC, zero Python needed at runtime)
+    -> Sends environmental inputs (Sun angle, Darkness, Turn velocity, Predator loom)
+    -> Receives live EPG compass, PFL L/R steering, GF jump events & 4,800N spike frames
 ```
-Laptop (Offline Compiler & Reference)
-  FlyWire FAFB v783 (annotations TSV + connections Parquet)
-    -> tools/extract_flywire.py   (neurons.parquet, edges_raw.parquet, boundary_report.csv)
-    -> tools/compile_model.py     (float_model.npz, model_q8v16.sfly, manifest.json)
-    -> tools/validate_graph.py    (CRC/SHA-256, CSR, NT sign & C++ loader audit)
 
-Vicharak Shrike-Fi (ESP32-S3 @ 240 MHz, 8 MB Flash, PSRAM Disabled, FPGA Unused)
-  LittleFS (/model.sfly) -> Zero-Copy Internal SRAM Loader (sf_load_sfly_from_buffer)
-    -> Core 1: 1 ms esp_timer LIF Engine (Q8V16: INT8 weights, INT16 membrane, INT32 accum)
-    -> Core 0: COBS + CRC-32/ISO-HDLC Binary USB CDC Link (Protocol v1)
+---
 
-Desktop (3D Ursina Laboratory)
-  desktop/fly_brain_3d.py
-    -> Left Stage:  3D Fruit Fly Arena (visual landmark, darkness toggle, looming predator)
-    -> Right Stage: 3D Batched Connectome Point Cloud (4,800 neurons colored by live rates)
-    -> Backends:    Reference (C++ Host / Python) | Live ESP32 | Replay (.jsonl) | Preview
+## How to Install & Run (`shrikefly.sh`)
+
+### Prerequisites (macOS)
+1. **Xcode Command Line Tools** (`clang++`, `make`):
+   ```bash
+   xcode-select --install
+   ```
+2. **Python 3.9+** (`python3`) for build/flash scripts (`python -m venv`).
+3. **Arduino IDE 2.x** (or `arduino-cli`) with the **`esp32:esp32`** board package installed (required to compile/flash firmware to the Vicharak Shrike-Fi).
+4. **Vicharak Shrike-Fi (ESP32-S3)** connected via a USB data cable.
+
+### Clone & First-Time Setup (Flashes Board + Installs & Opens Desktop App)
+
+```bash
+git clone https://github.com/ANKITRA-J/shrikefly.git
+cd shrikefly
+./shrikefly.sh
 ```
+
+**What `./shrikefly.sh` does automatically:**
+1. Creates `.venv` and installs [requirements.txt](requirements.txt) if not present.
+2. Stages `build/brain_3d.json` (from `data/processed/brain_3d.json`) and compiles `build/model_q8v16.sfly` if missing.
+3. Downloads Dear ImGui `v1.91.8` & `nlohmann/json v3.11.3` (into `desktop_cpp/third_party/`) if absent and compiles **`build/ShrikeFlyControl`**.
+4. Auto-detects the connected Shrike-Fi USB port and **flashes** both the ESP32-S3 firmware and the `model.sfly` LittleFS brain image (`tools/build_firmware.py`).
+5. Closes any stale window and launches the native **ShrikeFly Control Center**.
+
+> **Note on Native USB (`cu.usbmodem*`) vs UART (`cu.usbserial*`):**
+> The UART port auto-resets for flashing. If using the ESP32-S3 Native USB port and bootloader entry fails, `./shrikefly.sh` prompts you to hold **`BOOT`**, tap **`RST`**, and press `Enter` to flash.
+
+### What Does "Flashing" vs `--no-flash` Mean?
+
+- **Flashing (`./shrikefly.sh`):** Writes the compiled brain program (`shrike_fly.ino.bin`) and `4,800`-neuron quantized model (`model.sfly`) onto the ESP32-S3's permanent **8 MB flash chip**. You only need to do this **once** (or after changing firmware / `.sfly` models) — unplugging the board will **not** erase it.
+- **Skip Re-Flashing (`./shrikefly.sh --no-flash`):** Leaves the already-installed brain untouched on the Shrike-Fi, rebuilds the Mac C++ app if needed, and opens the GUI immediately:
+  ```bash
+  ./shrikefly.sh --no-flash
+  ```
+- Other options: `./shrikefly.sh --no-launch` (build/flash without opening GUI), `./shrikefly.sh --port /dev/cu.usbmodem101`.
+
+---
+
+## Using the Control Center (6 Live Panels)
+
+1. **Behavioral Arena (Top-Left):**
+   - Adjust **`Sun°`** (visual compass landmark), toggle **`Dark`** (tests compass memory without visual cues), toggle **`Walk`** (closed-loop `PFL` walking), press **`LAUNCH PREDATOR (L)`**, or trigger simulated **Acute Strokes (`K`) / Recovery (`J`)**:
+     - `CX + Walk`: Silences `EPG`, `PEN`, `Delta7`, and `PFL` (loses compass & walking legs, while `LPLC2 -> GF` jump reflex remains intact).
+     - `Escape Reflex`: Silences `LPLC2 + GF` (visual loom blindness / cannot jump -> `STRUCK`).
+     - `Ring Collapse`: Silences `Delta7 + ER` (disinhibited compass ataxia).
+     - `Massive Total`: Silences all 7 circuit groups (`100%` collapse + no escape).
+2. **3D Connectome (`4,800N`) (Top-Right):**
+   - Filter views (`All`, `Compass`, `Escape`, `Steering`), switch to eye-level **`Level`** / **`Zoom CX`**, zoom **`0.45x–10.0x`**, toggle **`Tracts`** signal flow, or **hover/click neurons directly in 3D** (or use the **`Lesions:`** bar below) to silence/restore individual circuits (`EPG`, `PEN`, `Delta7`, `LPLC2`, `GF`, `PFL`, `ER`).
+3. **EPG Compass & Circuits (Bottom-Left):**
+   - Live 16-wedge glomeruli polar ring (`Sun - Yaw` cue ray, angular error arc, `Clear Bump` reset, and bilateral `LPLC2`, `GF`, and `PFL L/R` activity bars).
+4. **Oscilloscope, 4,800N Raster & ESP32 Budget (Bottom-Center):**
+   - Real-time circuit traces, optional **`4800b Trace`** full-brain spike raster (`seq` bitmap frames), and Core 1 timing telemetry.
+   - *About `(OVERRUN)` below the raster:* Core 1 targets a `1,000 µs` (`1 ms`) biological step. Idle ticks finish in `~855 µs` (`0` overruns), while heavy bursts (`380–779` simultaneous spikes) take `~1.45–1.58 ms`, asserting `(OVERRUN)`. Zero spikes or frames are dropped (`Drop = 0`) and math remains bit-exact (~`0.65x` real-time pace).
+5. **Auto Protocols & Escape Ledger (Bottom-Right):**
+   - One-click **`Escape Check`**, **`Cue +90/-90`** (resets bump before testing `+90°` & `-90°`), **`Darkness Hold`**, and **`GF 2-Cell Proof`**, plus predator reaction ledger and optional `.jsonl` recording (`Record Log`, stored under `results/behavior/`).
 
 ---
 
@@ -31,85 +102,60 @@ Desktop (3D Ursina Laboratory)
 
 | Metric | Value | Source |
 |---|---|---|
-| Dataset Release | FlyWire FAFB `v783` | `Supplemental_file1_neuron_annotations.tsv`, `connections.parquet` |
-| Extracted Subcircuit | **4,800 neurons**, **326,175 raw edges** | `data/processed/extraction_report.json` |
-| Deployed Pruned Graph (`min_syn=10`, core `>=3`) | **46,438 directed edges** (56.9% of contacts) | `data/processed/manifest.json` |
-| Model Binary (`build/model_q8v16.sfly`) | **173.63 KiB** (SHA-256: `19a5171f4b96...`) | `tools/compile_model.py` |
-| Estimated Internal SRAM (`model + SfSimState`) | **208.35 KiB** (down from 528.5 KiB FP32) | `results/quantization/quant_sweep_results.json` |
-| Firmware Flash & Static DRAM (`arduino-cli`, DIO 8M) | **360,022 B Flash (10%)**, **40,304 B DRAM (12%)**, leaving **287,376 B (280.64 KiB)** before setup | `build/live_flash.log` |
-| On-Board ESP32-S3 Runtime (`240 MHz`, `/dev/cu.usbserial-*`) | Idle: **855 µs (`p99: 865 µs`, 0 missed)**; Heavy burst: **1,457 µs (`p99: 2,125 µs`)**; Free heap: **94,648 B**; **0 CRC errors** | `results/hardware/board_probe.json` |
-| Host C++ Kernel Latency (`N=4,800, M=46,438`) | **57.0 µs median (p99: 91.5 µs)** | `results/hardware/host_benchmark.json` |
-| Python vs C++ Reference Parity & Test Suite | **57 / 57 tests passing** | `build/test_results.txt` |
+| Connectome Dataset | FlyWire FAFB `v783` | `data/processed/extraction_report.json` |
+| Pruned Deployed Graph | **4,800 neurons**, **46,438 directed edges** (`56.9%` raw contacts) | `data/processed/manifest.json` |
+| Quantized Binary Size (`Q8V16`) | **173.63 KiB** (`build/model_q8v16.sfly`) | `data/processed/manifest.json` |
+| Internal SRAM Footprint (`model + state`) | **208.35 KiB** (down from `528.5 KiB` FP32, `0` PSRAM) | `data/processed/manifest.json`, `results/quantization/` |
+| Native C++ Desktop Binary | **1.3M** Mach-O `arm64` (`4,504` LOC in `desktop_cpp/src/`) | `build/ShrikeFlyControl` |
+| ESP32-S3 Firmware Footprint | **2,101** LOC (`360,022 B` Flash `10%`, `40,304 B` static DRAM `12%`) | `docs/hardware_results.md` |
+| On-Board ESP32-S3 Runtime (`240 MHz`) | Idle: **`855 µs` (`0` missed)**; Burst: **`1,457 µs` (`0` dropped frames)** | `results/hardware/board_probe.json` |
+| Host C++ Kernel Parity Benchmark | **`57.0 µs`** median tick (`N=4,800, M=46,438`) | `results/hardware/host_benchmark.json` |
+| Automated Test Suite | **57 / 57 passing** | `pytest` (`tests/`) |
 
 ---
 
 ## Repository Structure
 
-```
-configs/
-  flywire_v783.yaml               # Pinned URLs, column aliases, NT sign policy
-  circuits/{combined,escape,heading}.yaml
-  profiles/{f32,q8v16,q4v16,q8v8,q4v8,q2v16}.yaml
-  experiments/{escape,heading}.yaml
-reference/                        # Bit-exact numerical contracts & Protocol v1
-  fixed_point.py                  # round_away_div, INT8/INT4/INT2 packing, bitmaps
-  sensory.py                      # Deterministic Q12 trig & angular looming intensity
-  decoder.py                      # Integer PVA heading & PFL motor readout
-  model_format.py                 # .sfly v1 binary reader/writer & invariant checks
-  protocol.py                     # COBS + CRC-32/ISO-HDLC frame & payload codecs
-  float_snn.py, fixed_snn.py      # Continuous FP32 and discrete integer SNN engines
-  cpp_kernel.py                   # ctypes bridge to host-compiled C++ firmware kernel
-  experiments.py                  # Calibration / held-out escape & heading suites
-firmware/
-  shrike_fly/                     # ESP32-S3 Arduino sketch + portable C++17 kernel
-  host_tests/                     # Native host shared library build (Makefile + bridge)
-desktop/                          # Modular 3D Ursina neuroscience laboratory
-tools/                            # Fetch, extract, compile, validate, sweep & build
-tests/                            # Unit, format, protocol, parity & behavioral suites
-docs/                             # Model card & hardware measurement reports
-results/                          # Sweep JSON/PNG plots, behavioral & benchmark logs
+```text
+├── shrikefly.sh                  # One-command setup, ESP32-S3 flash & C++ app launcher
+├── desktop_cpp/                  # Native macOS C++/ObjC++ Control Center (OpenGL 3.2 + Dear ImGui)
+│   ├── Makefile
+│   └── src/                      # main.mm, lab_state.*, ui_panels.*, gl_viewports.*, serial_transport.*
+├── firmware/
+│   ├── shrike_fly/               # ESP32-S3 dual-core Arduino firmware & Q8V16 SNN C++ kernel
+│   └── host_tests/               # Host C++ bridge -> build/libshrikefly_host.dylib
+├── data/processed/               # Pre-extracted FlyWire v783 circuit (brain_3d.json, parquet, manifest)
+├── configs/                      # FlyWire schemas, circuits (combined/escape/heading), Q* profiles
+├── reference/                    # Bit-exact Python SNN reference, fixed-point codecs & Protocol v1
+├── tools/                        # Fetch, extract, compile, validate, quant sweep & ESP32 flasher
+├── tests/                        # Unit, format, protocol, behavioral & C++ parity tests (57 tests)
+├── docs/                         # docs/hardware_results.md & docs/model_card.md
+├── results/                      # Verified hardware probe JSON, quantization sweep & behavior reports
+└── desktop/ + fly_brain_3d.py    # Legacy Python/Ursina prototype viewer
 ```
 
 ---
 
-## Quickstart
+## Developer Workflows & Verification
 
-### 1. Environment & Host C++ Parity Library
+Run the C++ host parity library and full `57`-test suite:
+
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
 make -C firmware/host_tests
-pytest
+.venv/bin/python -m pytest -v
 ```
 
-### 2. Fetch, Extract, Compile & Validate (`flywire_v783`)
+Re-extract or re-compile from FlyWire source data (`data/raw/`):
+
 ```bash
-python tools/fetch_flywire_v783.py --use-hf-parquet
-python tools/extract_flywire.py --mode flywire --config configs/flywire_v783.yaml --circuit configs/circuits/combined.yaml --out-dir data/processed
-python tools/compile_model.py --processed-dir data/processed --profile configs/profiles/q8v16.yaml --out build/model_q8v16.sfly --min-syn 10 --preserve-core-min-syn 3
-python tools/validate_graph.py --input data/processed --sfly build/model_q8v16.sfly
+.venv/bin/python tools/fetch_flywire_v783.py --use-hf-parquet
+.venv/bin/python tools/extract_flywire.py --mode flywire --config configs/flywire_v783.yaml --circuit configs/circuits/combined.yaml --out-dir data/processed
+.venv/bin/python tools/compile_model.py --processed-dir data/processed --profile configs/profiles/q8v16.yaml --out build/model_q8v16.sfly --min-syn 10 --preserve-core-min-syn 3
+.venv/bin/python tools/validate_graph.py --input data/processed --sfly build/model_q8v16.sfly
 ```
 
-To generate the clearly labeled deterministic synthetic fixture (`N=202, M=1820`):
-```bash
-python tools/extract_flywire.py --mode synthetic --out-dir build/synthetic
-python tools/compile_model.py --processed-dir build/synthetic --profile configs/profiles/q8v16.yaml --out build/synthetic/model_q8v16.sfly --min-syn 1 --preserve-core-min-syn 1
-```
+Run quantization precision sweeps (`f32`, `q8v16`, `q4v16`, `q8v8`, `q4v8`, `q2v16`):
 
-### 3. Quantization Sweep & Experiments
 ```bash
-python -m reference.experiments --config configs/experiments/escape.yaml --profile cpp --sfly build/model_q8v16.sfly --manifest data/processed/manifest.json
-python -m reference.experiments --config configs/experiments/heading.yaml --profile cpp --sfly build/model_q8v16.sfly --manifest data/processed/manifest.json
-python tools/quantization_sweep.py --processed-dir data/processed --out-dir results/quantization
-```
-
-### 4. Firmware Flashing & Interactive 3D Lab
-```bash
-# Auto-detect port, flash LittleFS model + firmware, and verify live HELLO/METRICS:
-python tools/build_firmware.py --sfly build/model_q8v16.sfly --port auto
-
-# Launch 3D Ursina Neuroscience Lab (CPU reference or live connected Shrike-Fi ESP32-S3):
-python desktop/fly_brain_3d.py --mode reference --sfly build/model_q8v16.sfly --brain-json build/brain_3d.json
-python desktop/fly_brain_3d.py --mode hardware --port auto --sfly build/model_q8v16.sfly
+.venv/bin/python tools/quantization_sweep.py --processed-dir data/processed --out-dir results/quantization
 ```
