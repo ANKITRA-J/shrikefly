@@ -1,0 +1,10 @@
+name: "f32"
+weight_bits: 32
+voltage_bits: 32
+timestep_us: 1000
+alpha_decay: 0.9048374180359595  # exp(-1/10)
+threshold: 1.0
+lower_bound: -2.0
+refractory_steps: 2
+calibration_mode: "target_normalized"
+min_contact_threshold: 1

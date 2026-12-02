@@ -1,0 +1,35 @@
+name: "combined"
+description: "Combined escape + heading sub-circuit expanded deterministically toward ~4,800 biological neurons"
+target_neurons: 4800
+seed_types:
+  - "LPLC2"
+  - "GF"
+  - "EPG"
+  - "PEN1"
+  - "PEN2"
+  - "PEG"
+  - "Delta7"
+  - "ER"
+  - "PFL2"
+  - "PFL3"
+  - "FC2"
+# Deterministic priority-ordered biological expansion pathways (Spec 3.5)
+expansion_order:
+  - name: "visual_escape_partners"
+    seed_group: ["LPLC2", "GF"]
+    candidate_types: ["LC4", "LPLC1", "LPLC4", "LPC1", "LLPC1", "DNp02", "DNp04", "DNp06", "DNp11", "PS", "PVLP"]
+    include_connected_top_k: true
+    min_partner_synapses: 5
+  - name: "heading_visual_ring_partners"
+    seed_group: ["ER", "EPG"]
+    candidate_prefixes: ["TuBu", "AOTU", "ER", "ExR", "MeTu"]
+    include_connected_top_k: true
+    min_partner_synapses: 5
+  - name: "heading_steering_cx_partners"
+    seed_group: ["EPG", "PEN1", "PEN2", "PEG", "Delta7", "PFL2", "PFL3", "FC2"]
+    candidate_prefixes: ["PFN", "hDelta", "vDelta", "FB", "FC", "FR", "FS", "PFL", "EL", "SA", "DNa"]
+    include_connected_top_k: true
+    min_partner_synapses: 5
+expand_to_target: true
+min_contact_threshold: 1
+pruning_sweep: [1, 3, 5, 10]

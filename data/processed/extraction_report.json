@@ -1,0 +1,415 @@
+{
+  "provenance_mode": "flywire_v783",
+  "release": "v783",
+  "circuit": "combined",
+  "n_neurons": 4800,
+  "n_edges_raw_min1": 326175,
+  "raw_synapse_contacts_sum": 1417774,
+  "cluster_count": 37,
+  "clusters": [
+    {
+      "cid": 0,
+      "canon": "OTHER",
+      "label": "OTHER_all",
+      "side": "left",
+      "role": 0,
+      "pref_cdeg": 0,
+      "count": 4167
+    },
+    {
+      "cid": 1,
+      "canon": "EPG",
+      "label": "EPG_w06",
+      "side": "left",
+      "role": 1,
+      "pref_cdeg": -3375,
+      "count": 3
+    },
+    {
+      "cid": 2,
+      "canon": "PEN1",
+      "label": "PEN1_right",
+      "side": "right",
+      "role": 2,
+      "pref_cdeg": 0,
+      "count": 10
+    },
+    {
+      "cid": 3,
+      "canon": "LPLC2",
+      "label": "LPLC2_left",
+      "side": "left",
+      "role": 6,
+      "pref_cdeg": 0,
+      "count": 108
+    },
+    {
+      "cid": 4,
+      "canon": "Delta7",
+      "label": "Delta7_right",
+      "side": "right",
+      "role": 3,
+      "pref_cdeg": 0,
+      "count": 21
+    },
+    {
+      "cid": 5,
+      "canon": "EPG",
+      "label": "EPG_w15",
+      "side": "right",
+      "role": 1,
+      "pref_cdeg": 16875,
+      "count": 3
+    },
+    {
+      "cid": 6,
+      "canon": "PEN1",
+      "label": "PEN1_left",
+      "side": "left",
+      "role": 2,
+      "pref_cdeg": 0,
+      "count": 10
+    },
+    {
+      "cid": 7,
+      "canon": "PFL3",
+      "label": "PFL3_right",
+      "side": "right",
+      "role": 5,
+      "pref_cdeg": 0,
+      "count": 12
+    },
+    {
+      "cid": 8,
+      "canon": "LPLC2",
+      "label": "LPLC2_right",
+      "side": "right",
+      "role": 6,
+      "pref_cdeg": 0,
+      "count": 102
+    },
+    {
+      "cid": 9,
+      "canon": "EPG",
+      "label": "EPG_w14",
+      "side": "left",
+      "role": 1,
+      "pref_cdeg": 14625,
+      "count": 3
+    },
+    {
+      "cid": 10,
+      "canon": "PEN2",
+      "label": "PEN2_right",
+      "side": "right",
+      "role": 2,
+      "pref_cdeg": 0,
+      "count": 11
+    },
+    {
+      "cid": 11,
+      "canon": "EPG",
+      "label": "EPG_w05",
+      "side": "right",
+      "role": 1,
+      "pref_cdeg": -5625,
+      "count": 4
+    },
+    {
+      "cid": 12,
+      "canon": "PEN2",
+      "label": "PEN2_left",
+      "side": "left",
+      "role": 2,
+      "pref_cdeg": 0,
+      "count": 11
+    },
+    {
+      "cid": 13,
+      "canon": "Delta7",
+      "label": "Delta7_left",
+      "side": "left",
+      "role": 3,
+      "pref_cdeg": 0,
+      "count": 21
+    },
+    {
+      "cid": 14,
+      "canon": "EPG",
+      "label": "EPG_w12",
+      "side": "left",
+      "role": 1,
+      "pref_cdeg": 10125,
+      "count": 3
+    },
+    {
+      "cid": 15,
+      "canon": "EPG",
+      "label": "EPG_w02",
+      "side": "left",
+      "role": 1,
+      "pref_cdeg": -12375,
+      "count": 3
+    },
+    {
+      "cid": 16,
+      "canon": "EPG",
+      "label": "EPG_w13",
+      "side": "right",
+      "role": 1,
+      "pref_cdeg": 12375,
+      "count": 3
+    },
+    {
+      "cid": 17,
+      "canon": "PFL3",
+      "label": "PFL3_left",
+      "side": "left",
+      "role": 4,
+      "pref_cdeg": 0,
+      "count": 12
+    },
+    {
+      "cid": 18,
+      "canon": "EPG",
+      "label": "EPG_w04",
+      "side": "right",
+      "role": 1,
+      "pref_cdeg": -7875,
+      "count": 3
+    },
+    {
+      "cid": 19,
+      "canon": "EPG",
+      "label": "EPG_w00",
+      "side": "right",
+      "role": 1,
+      "pref_cdeg": -16875,
+      "count": 4
+    },
+    {
+      "cid": 20,
+      "canon": "EPG",
+      "label": "EPG_w03",
+      "side": "left",
+      "role": 1,
+      "pref_cdeg": -10125,
+      "count": 3
+    },
+    {
+      "cid": 21,
+      "canon": "EPG",
+      "label": "EPG_w10",
+      "side": "right",
+      "role": 1,
+      "pref_cdeg": 5625,
+      "count": 4
+    },
+    {
+      "cid": 22,
+      "canon": "EPG",
+      "label": "EPG_w09",
+      "side": "right",
+      "role": 1,
+      "pref_cdeg": 3375,
+      "count": 3
+    },
+    {
+      "cid": 23,
+      "canon": "PFL2",
+      "label": "PFL2_left",
+      "side": "left",
+      "role": 4,
+      "pref_cdeg": 0,
+      "count": 6
+    },
+    {
+      "cid": 24,
+      "canon": "EPG",
+      "label": "EPG_w01",
+      "side": "left",
+      "role": 1,
+      "pref_cdeg": -14625,
+      "count": 3
+    },
+    {
+      "cid": 25,
+      "canon": "EPG",
+      "label": "EPG_w11",
+      "side": "right",
+      "role": 1,
+      "pref_cdeg": 7875,
+      "count": 3
+    },
+    {
+      "cid": 26,
+      "canon": "EPG",
+      "label": "EPG_w08",
+      "side": "right",
+      "role": 1,
+      "pref_cdeg": 1125,
+      "count": 3
+    },
+    {
+      "cid": 27,
+      "canon": "PFL2",
+      "label": "PFL2_right",
+      "side": "right",
+      "role": 5,
+      "pref_cdeg": 0,
+      "count": 6
+    },
+    {
+      "cid": 28,
+      "canon": "GF",
+      "label": "GF_left",
+      "side": "left",
+      "role": 7,
+      "pref_cdeg": 0,
+      "count": 1
+    },
+    {
+      "cid": 29,
+      "canon": "EPG",
+      "label": "EPG_w07",
+      "side": "right",
+      "role": 1,
+      "pref_cdeg": -1125,
+      "count": 3
+    },
+    {
+      "cid": 30,
+      "canon": "GF",
+      "label": "GF_right",
+      "side": "right",
+      "role": 7,
+      "pref_cdeg": 0,
+      "count": 1
+    },
+    {
+      "cid": 31,
+      "canon": "LC4",
+      "label": "LC4_right",
+      "side": "right",
+      "role": 6,
+      "pref_cdeg": 0,
+      "count": 50
+    },
+    {
+      "cid": 32,
+      "canon": "LPLC1",
+      "label": "LPLC1_right",
+      "side": "right",
+      "role": 6,
+      "pref_cdeg": 0,
+      "count": 69
+    },
+    {
+      "cid": 33,
+      "canon": "LC4",
+      "label": "LC4_left",
+      "side": "left",
+      "role": 6,
+      "pref_cdeg": 0,
+      "count": 54
+    },
+    {
+      "cid": 34,
+      "canon": "LPLC1",
+      "label": "LPLC1_left",
+      "side": "left",
+      "role": 6,
+      "pref_cdeg": 0,
+      "count": 63
+    },
+    {
+      "cid": 35,
+      "canon": "PFL1",
+      "label": "PFL1_left",
+      "side": "left",
+      "role": 4,
+      "pref_cdeg": 0,
+      "count": 7
+    },
+    {
+      "cid": 36,
+      "canon": "PFL1",
+      "label": "PFL1_right",
+      "side": "right",
+      "role": 5,
+      "pref_cdeg": 0,
+      "count": 7
+    }
+  ],
+  "type_counts": {
+    "ER": 278,
+    "EPG": 51,
+    "PEN1": 20,
+    "LPLC2": 210,
+    "FC2": 85,
+    "PEG": 20,
+    "Delta7": 42,
+    "PFL3": 24,
+    "PEN2": 22,
+    "PFL2": 12,
+    "GF": 2,
+    "hDelta": 189,
+    "vDelta": 387,
+    "other": 625,
+    "FB": 596,
+    "MeTu": 832,
+    "LC4": 104,
+    "PFN": 362,
+    "LPLC1": 132,
+    "AOTU": 237,
+    "FC": 150,
+    "LLPC": 127,
+    "TuBu": 150,
+    "LPC": 103,
+    "ExR": 26,
+    "PFL1": 14
+  },
+  "expansion_stages": [
+    {
+      "stage": "seeds",
+      "added": 707,
+      "total": 707
+    },
+    {
+      "stage": "1hop:visual_escape_partners",
+      "added": 227,
+      "total": 934
+    },
+    {
+      "stage": "1hop:heading_visual_ring_partners",
+      "added": 210,
+      "total": 1144
+    },
+    {
+      "stage": "1hop:heading_steering_cx_partners",
+      "added": 990,
+      "total": 2134
+    },
+    {
+      "stage": "hop2:candidate_union",
+      "added": 2289,
+      "total": 4423
+    },
+    {
+      "stage": "hop3:candidate_union",
+      "added": 377,
+      "total": 4800
+    }
+  ],
+  "nt_excluded_edge_counts": {
+    "modulator": 15680,
+    "low_conf_or_unknown": 4267,
+    "self_loop": 0
+  },
+  "external_dominated_neurons": 2281,
+  "source_hashes": {
+    "annotations_sha256": "b214970b55d2fbe0853bba536fdcb9e28730f4eb7ab06f600491df795da683cd",
+    "connections_sha256": "2b9993bc1c8cac8e99431defafc4c2c890a00d02425621bfe416afd80ea4e15f"
+  },
+  "elapsed_s": 2.23
+}

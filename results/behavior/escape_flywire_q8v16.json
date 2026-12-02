@@ -1,0 +1,125 @@
+{
+  "profile": "cpp",
+  "splits": {
+    "calibration": {
+      "detection_rate": 1.0,
+      "false_positive_rate": 0.0,
+      "median_latency_ms": 518.5,
+      "approaching": [
+        {
+          "escaped": true,
+          "gf_event_ticks": 53,
+          "first_gf_ms": 329.0,
+          "lplc_spikes": 23638,
+          "final_dist": 0.08,
+          "name": "loom_cal_fast"
+        },
+        {
+          "escaped": true,
+          "gf_event_ticks": 62,
+          "first_gf_ms": 708.0,
+          "lplc_spikes": 27652,
+          "final_dist": 0.08,
+          "name": "loom_cal_med"
+        }
+      ],
+      "controls": [
+        {
+          "escaped": false,
+          "gf_event_ticks": 0,
+          "first_gf_ms": null,
+          "lplc_spikes": 0,
+          "final_dist": 4.7,
+          "name": "receding_cal"
+        },
+        {
+          "escaped": false,
+          "gf_event_ticks": 0,
+          "first_gf_ms": null,
+          "lplc_spikes": 0,
+          "final_dist": 3.0,
+          "name": "static_cal"
+        }
+      ]
+    },
+    "held_out": {
+      "detection_rate": 1.0,
+      "false_positive_rate": 0.0,
+      "median_latency_ms": 500.0,
+      "approaching": [
+        {
+          "escaped": true,
+          "gf_event_ticks": 59,
+          "first_gf_ms": 441.0,
+          "lplc_spikes": 26314,
+          "final_dist": 0.08,
+          "name": "loom_val_1"
+        },
+        {
+          "escaped": true,
+          "gf_event_ticks": 60,
+          "first_gf_ms": 559.0,
+          "lplc_spikes": 26760,
+          "final_dist": 0.08,
+          "name": "loom_val_2"
+        },
+        {
+          "escaped": true,
+          "gf_event_ticks": 65,
+          "first_gf_ms": 578.0,
+          "lplc_spikes": 28990,
+          "final_dist": 0.08,
+          "name": "loom_val_3"
+        },
+        {
+          "escaped": true,
+          "gf_event_ticks": 50,
+          "first_gf_ms": 263.0,
+          "lplc_spikes": 22300,
+          "final_dist": 0.08,
+          "name": "loom_val_4"
+        }
+      ],
+      "controls": [
+        {
+          "escaped": false,
+          "gf_event_ticks": 0,
+          "first_gf_ms": null,
+          "lplc_spikes": 0,
+          "final_dist": 10.0,
+          "name": "no_stimulus_val"
+        },
+        {
+          "escaped": false,
+          "gf_event_ticks": 0,
+          "first_gf_ms": null,
+          "lplc_spikes": 0,
+          "final_dist": 2.5,
+          "name": "static_near_val"
+        },
+        {
+          "escaped": false,
+          "gf_event_ticks": 0,
+          "first_gf_ms": null,
+          "lplc_spikes": 0,
+          "final_dist": 5.2,
+          "name": "receding_val"
+        }
+      ]
+    }
+  },
+  "controls": {
+    "direct_lplc2_positive": true,
+    "shuffled_fast_loom_escaped": true
+  },
+  "ablations": {
+    "LPLC2": {
+      "escaped": false,
+      "gf_events": 0
+    },
+    "GF": {
+      "escaped": false,
+      "gf_events": 0
+    }
+  }
+}

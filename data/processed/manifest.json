@@ -1,0 +1,55 @@
+{
+  "provenance_mode": "flywire_v783",
+  "release": "v783",
+  "profile": "q8v16",
+  "weight_bits": 8,
+  "voltage_bits": 16,
+  "is_fp32_reference_only": false,
+  "model_file": "build/model_q8v16.sfly",
+  "model_bytes": 177800,
+  "sim_state_bytes": 35554,
+  "total_internal_sram_bytes": 213354,
+  "total_internal_sram_kib": 208.35,
+  "model_sha256": "19a5171f4b96a99578813a238535188450013c324978cd1c4cae0909119546e8",
+  "source_hashes": {
+    "annotations_sha256": "b214970b55d2fbe0853bba536fdcb9e28730f4eb7ab06f600491df795da683cd",
+    "connections_sha256": "2b9993bc1c8cac8e99431defafc4c2c890a00d02425621bfe416afd80ea4e15f"
+  },
+  "n_neurons": 4800,
+  "n_edges": 46438,
+  "cluster_count": 37,
+  "min_syn": 10,
+  "preserve_core_min_syn": 3,
+  "core_pathway_exceptions_count": 14427,
+  "raw_contacts_retained": 766267,
+  "raw_contacts_fraction": 0.5687,
+  "calibration": {
+    "mode": "target_normalized",
+    "exc_target": 7.2,
+    "inh_target": 6.5,
+    "weight_unit": 155,
+    "voltage_unit": 4096,
+    "alpha_q15": 29648,
+    "threshold": 4096,
+    "lower_bound": -8192,
+    "refractory_steps": 2,
+    "tonic_cx_frac": 0.091,
+    "tonic_pen_frac": 0.05,
+    "landmark_gain_frac": 0.65,
+    "vel_gain_frac": 0.16,
+    "loom_gain_frac": 0.48
+  },
+  "quantization_stats": {
+    "zeroed_weight_fraction": 0.0079,
+    "clipped_max_code_fraction": 0.0061
+  },
+  "ablation_groups": {
+    "EPG": 0,
+    "PEN": 1,
+    "Delta7": 2,
+    "LPLC2": 3,
+    "GF": 4,
+    "PFL": 5,
+    "ER": 6
+  }
+}

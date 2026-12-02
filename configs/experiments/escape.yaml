@@ -1,0 +1,22 @@
+name: "escape_validation"
+circuit: "combined"
+seed: 42
+dt_ms: 1.0
+calibration:
+  approaching_trials:
+    - {name: "loom_cal_fast", radius: 0.5, initial_dist: 4.0, speed: 6.0, duration_ms: 900}
+    - {name: "loom_cal_med", radius: 0.5, initial_dist: 5.0, speed: 4.5, duration_ms: 1200}
+  controls:
+    - {name: "receding_cal", radius: 0.5, initial_dist: 1.5, speed: -4.0, duration_ms: 800}
+    - {name: "static_cal", radius: 0.5, initial_dist: 3.0, speed: 0.0, duration_ms: 800}
+held_out:
+  approaching_trials:
+    - {name: "loom_val_1", radius: 0.55, initial_dist: 4.5, speed: 5.5, duration_ms: 1000}
+    - {name: "loom_val_2", radius: 0.45, initial_dist: 4.0, speed: 4.2, duration_ms: 1100}
+    - {name: "loom_val_3", radius: 0.60, initial_dist: 5.0, speed: 5.0, duration_ms: 1150}
+    - {name: "loom_val_4", radius: 0.50, initial_dist: 3.8, speed: 6.5, duration_ms: 800}
+  controls:
+    - {name: "no_stimulus_val", radius: 0.0, initial_dist: 10.0, speed: 0.0, duration_ms: 800}
+    - {name: "static_near_val", radius: 0.5, initial_dist: 2.5, speed: 0.0, duration_ms: 800}
+    - {name: "receding_val", radius: 0.5, initial_dist: 1.2, speed: -5.0, duration_ms: 800}
+  ablations: ["LPLC2", "GF"]

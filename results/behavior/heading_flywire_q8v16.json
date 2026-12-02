@@ -1,0 +1,166 @@
+{
+  "profile": "cpp",
+  "splits": {
+    "calibration": {
+      "cue_mae_deg": 11.34,
+      "dark_valid_frac": 0.644,
+      "dark_mean_conf": 0.471,
+      "dark_mean_drift_deg_s": 23.26,
+      "rotation_mae_deg": 27.0,
+      "cue_trials": [
+        {
+          "target_deg": 0.0,
+          "cue_decoded_deg": -19.8,
+          "cue_conf": 0.846,
+          "cue_err_deg": 19.8,
+          "dark_valid_frac": 1.0,
+          "dark_mean_conf": 0.839,
+          "dark_end_deg": -40.7,
+          "dark_drift_deg_s": 13.93
+        },
+        {
+          "target_deg": 90.0,
+          "cue_decoded_deg": 84.86,
+          "cue_conf": 0.919,
+          "cue_err_deg": 5.14,
+          "dark_valid_frac": 0.533,
+          "dark_mean_conf": 0.243,
+          "dark_end_deg": 44.42,
+          "dark_drift_deg_s": 26.96
+        },
+        {
+          "target_deg": -90.0,
+          "cue_decoded_deg": -80.91,
+          "cue_conf": 0.798,
+          "cue_err_deg": 9.09,
+          "dark_valid_frac": 0.4,
+          "dark_mean_conf": 0.331,
+          "dark_end_deg": -37.6,
+          "dark_drift_deg_s": 28.87
+        }
+      ],
+      "rotation_trials": [
+        {
+          "vel_deg_s": 45.0,
+          "start_deg": -42.3,
+          "expected_deg": -15.3,
+          "actual_deg": -40.03,
+          "conf": 0.84,
+          "error_deg": 24.73
+        },
+        {
+          "vel_deg_s": -45.0,
+          "start_deg": -42.3,
+          "expected_deg": -69.3,
+          "actual_deg": -40.03,
+          "conf": 0.84,
+          "error_deg": 29.27
+        }
+      ]
+    },
+    "held_out": {
+      "cue_mae_deg": 4.32,
+      "dark_valid_frac": 0.333,
+      "dark_mean_conf": 0.328,
+      "dark_mean_drift_deg_s": 43.2,
+      "rotation_mae_deg": 27.0,
+      "cue_trials": [
+        {
+          "target_deg": 30.0,
+          "cue_decoded_deg": 23.75,
+          "cue_conf": 0.452,
+          "cue_err_deg": 6.25,
+          "dark_valid_frac": 0.067,
+          "dark_mean_conf": 0.158,
+          "dark_end_deg": 67.71,
+          "dark_drift_deg_s": 29.31
+        },
+        {
+          "target_deg": -45.0,
+          "cue_decoded_deg": -42.3,
+          "cue_conf": 0.89,
+          "cue_err_deg": 2.7,
+          "dark_valid_frac": 1.0,
+          "dark_mean_conf": 0.842,
+          "dark_end_deg": -35.37,
+          "dark_drift_deg_s": 4.62
+        },
+        {
+          "target_deg": 120.0,
+          "cue_decoded_deg": 113.75,
+          "cue_conf": 0.767,
+          "cue_err_deg": 6.25,
+          "dark_valid_frac": 0.267,
+          "dark_mean_conf": 0.179,
+          "dark_end_deg": 85.43,
+          "dark_drift_deg_s": 18.88
+        },
+        {
+          "target_deg": -150.0,
+          "cue_decoded_deg": -152.08,
+          "cue_conf": 0.793,
+          "cue_err_deg": 2.08,
+          "dark_valid_frac": 0.0,
+          "dark_mean_conf": 0.131,
+          "dark_end_deg": null,
+          "dark_drift_deg_s": 120.0
+        }
+      ],
+      "rotation_trials": [
+        {
+          "vel_deg_s": 30.0,
+          "start_deg": -42.3,
+          "expected_deg": -24.3,
+          "actual_deg": -40.03,
+          "conf": 0.84,
+          "error_deg": 15.73
+        },
+        {
+          "vel_deg_s": -30.0,
+          "start_deg": -42.3,
+          "expected_deg": -60.3,
+          "actual_deg": -40.03,
+          "conf": 0.84,
+          "error_deg": 20.27
+        },
+        {
+          "vel_deg_s": 60.0,
+          "start_deg": -42.3,
+          "expected_deg": -6.3,
+          "actual_deg": -40.03,
+          "conf": 0.84,
+          "error_deg": 33.73
+        },
+        {
+          "vel_deg_s": -60.0,
+          "start_deg": -42.3,
+          "expected_deg": -78.3,
+          "actual_deg": -40.03,
+          "conf": 0.84,
+          "error_deg": 38.27
+        }
+      ]
+    }
+  },
+  "controls": {
+    "shuffled_dark_valid": false,
+    "shuffled_dark_conf": 0.028
+  },
+  "ablations": {
+    "EPG": {
+      "heading_valid": false,
+      "conf": 0.0,
+      "epg_spikes_200ms": 0
+    },
+    "PEN": {
+      "heading_valid": false,
+      "conf": 0.103,
+      "epg_spikes_200ms": 492
+    },
+    "Delta7": {
+      "heading_valid": false,
+      "conf": 0.01,
+      "epg_spikes_200ms": 3352
+    }
+  }
+}

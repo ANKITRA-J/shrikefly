@@ -1,0 +1,69 @@
+# Pinned FlyWire FAFB v783 (783.0) data provenance & extraction configuration
+release: "v783"
+materialization: 783
+
+sources:
+  annotations:
+    filename: "Supplemental_file1_neuron_annotations.tsv"
+    url: "https://raw.githubusercontent.com/flyconnectome/flywire_annotations/main/supplemental_files/Supplemental_file1_neuron_annotations.tsv"
+    license: "CC-BY-4.0"
+    attribution: "Schlegel et al. (2024), Nature; Berg et al. (2025)"
+  connections:
+    filename: "proofread_connections_783.feather"
+    url: "https://zenodo.org/records/10676866/files/proofread_connections_783.feather?download=1"
+    license: "CC-BY-4.0"
+    attribution: "FlyWire Consortium (Zenodo 10676866)"
+    expected_md5: "f48f972d262323a102aed49af1396b8a"
+
+column_aliases:
+  annotations:
+    root_id: ["root_id", "pt_root_id", "neuron_id"]
+    cell_type: ["cell_type", "type"]
+    hemibrain_type: ["hemibrain_type"]
+    cell_class: ["cell_class", "class"]
+    cell_sub_class: ["cell_sub_class", "sub_class"]
+    super_class: ["super_class"]
+    top_nt: ["top_nt", "nt_type", "neurotransmitter"]
+    top_nt_conf: ["top_nt_conf", "nt_conf"]
+    side: ["side", "hemisphere"]
+    pos_x: ["pos_x", "x"]
+    pos_y: ["pos_y", "y"]
+    pos_z: ["pos_z", "z"]
+    soma_x: ["soma_x"]
+    soma_y: ["soma_y"]
+    soma_z: ["soma_z"]
+    synonyms: ["synonyms"]
+    status: ["status"]
+  connections:
+    pre_root_id: ["pre_root_id", "pre_pt_root_id", "pre", "source"]
+    post_root_id: ["post_root_id", "post_pt_root_id", "post", "target"]
+    syn_count: ["syn_count", "synapses", "weight", "count"]
+    nt_type: ["nt_type", "top_nt", "neurotransmitter"]
+    neuropil: ["neuropil", "roi"]
+
+# Versioned cell-type alias mapping (Spec 3.1 & 3.3)
+cell_type_aliases:
+  GF: ["DNp01", "GF", "Giant Fiber"]
+  LPLC2: ["LPLC2"]
+  LPLC1: ["LPLC1"]
+  LC4: ["LC4"]
+  EPG: ["EPG", "EPGt"]
+  PEN1: ["PEN_a(PEN1)", "PEN_a", "PEN1"]
+  PEN2: ["PEN_b(PEN2)", "PEN_b", "PEN2"]
+  PEG: ["PEG"]
+  Delta7: ["Delta7", "D7"]
+  PFL1: ["PFL1"]
+  PFL2: ["PFL2"]
+  PFL3: ["PFL3"]
+  FC2: ["FC2", "FC2A", "FC2B", "FC2C"]
+  ER: ["ER1", "ER2", "ER3a", "ER3d", "ER3m", "ER3p", "ER3w", "ER4d", "ER4m", "ER5", "ER6"]
+
+# Neurotransmitter sign policy (Spec 3.6)
+nt_policy:
+  excitatory: ["ACH"]
+  inhibitory: ["GABA"]
+  context_inhibitory_types: ["Delta7", "ER"]   # GLUT is inhibitory for Delta7/ER; explicit policy
+  glutamate_default: "excitatory"             # Standard provisional policy outside explicit GluCl context types
+  min_confidence: 0.35
+  excluded_modulators: ["DA", "SER", "OCT"]
+  drop_unresolved: true

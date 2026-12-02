@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/Users/aayush/Downloads/antigravity projects/fly brain/build/model_q8v16.sfly",
+    "n_neurons": 4800,
+    "n_edges": 46438,
+    "weight_bits": 8,
+    "voltage_bits": 16,
+    "model_kib": 173.63,
+    "host_p50_us": 57.0,
+    "host_p95_us": 77.97,
+    "host_p99_us": 91.46,
+    "host_max_us": 156.46,
+    "mean_firing_hz": 116.72
+  },
+  {
+    "file": "/Users/aayush/Downloads/antigravity projects/fly brain/build/synthetic/model_q8v16.sfly",
+    "n_neurons": 202,
+    "n_edges": 1820,
+    "weight_bits": 8,
+    "voltage_bits": 16,
+    "model_kib": 7.79,
+    "host_p50_us": 21.42,
+    "host_p95_us": 25.0,
+    "host_p99_us": 35.38,
+    "host_max_us": 431.87,
+    "mean_firing_hz": 100.04
+  }
+]

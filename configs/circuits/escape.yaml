@@ -1,0 +1,13 @@
+name: "escape"
+description: "Circuit A: Looming escape core (LPLC2 + GF/DNp01 + verified direct/intermediary partners)"
+target_neurons: null
+seed_types:
+  - "LPLC2"
+  - "GF"
+optional_partner_types:
+  - "LC4"
+  - "LPLC1"
+expand_to_target: false
+expansion_hops: 0
+min_partner_synapses: 5
+min_contact_threshold: 1

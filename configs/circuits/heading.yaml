@@ -1,0 +1,17 @@
+name: "heading"
+description: "Circuit B: Central complex heading compass + steering extension"
+target_neurons: null
+seed_types:
+  - "EPG"
+  - "PEN1"
+  - "PEN2"
+  - "PEG"
+  - "Delta7"
+  - "ER"
+  - "PFL2"
+  - "PFL3"
+  - "FC2"
+expand_to_target: false
+expansion_hops: 0
+min_partner_synapses: 5
+min_contact_threshold: 1

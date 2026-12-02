@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: "ShrikeFly: Quantized Adult Fruit Fly Connectome on Vicharak Shrike-Fi"
+message: "If you use this software or connectome sub-circuit pipeline, please cite ShrikeFly and the underlying FlyWire FAFB v783 dataset."
+type: software
+authors:
+  - name: "ShrikeFly Contributors"
+license: MIT
+references:
+  - type: article
+    title: "Neuronal wiring diagram of an adult brain"
+    authors:
+      - family-names: "Dorkenwald"
+        given-names: "Sven"
+    year: 2024
+    journal: "Nature"
+    doi: "10.1038/s41586-024-07558-y"
+  - type: article
+    title: "Whole-brain annotation and multi-connectome cell typing of Drosophila"
+    authors:
+      - family-names: "Schlegel"
+        given-names: "Philipp"
+    year: 2024
+    journal: "Nature"
+    doi: "10.1038/s41586-024-07686-5"

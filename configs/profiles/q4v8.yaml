@@ -1,0 +1,12 @@
+name: "q4v8"
+weight_bits: 4
+voltage_bits: 8
+timestep_us: 1000
+voltage_unit: 64
+alpha_q15: 29648
+threshold: 64
+lower_bound: -128
+refractory_steps: 2
+calibration_mode: "target_normalized"
+min_contact_threshold: 3
+weight_unit: null

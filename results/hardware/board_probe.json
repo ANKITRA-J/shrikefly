@@ -1,0 +1,68 @@
+{
+  "port": "/dev/cu.usbserial-5C3D1022851",
+  "baud": 460800,
+  "hello": {
+    "session": 421273,
+    "n_neurons": 4800,
+    "n_edges": 46438,
+    "dt_us": 1000,
+    "clusters": 37,
+    "profile": 1,
+    "backend": 0,
+    "sha256_hex": "19a5171f4b96a99578813a238535188450013c324978cd1c4cae0909119546e8",
+    "sha256_match": true
+  },
+  "metrics_idle": {
+    "tick": 4578,
+    "p50_us": 855,
+    "p95_us": 855,
+    "p99_us": 865,
+    "max_us": 944,
+    "free_internal_heap_bytes": 94648,
+    "min_free_internal_heap_bytes": 94364,
+    "largest_free_block_bytes": 51188,
+    "stack_hwm_sim_bytes": 7416,
+    "stack_hwm_io_bytes": 3096
+  },
+  "metrics_active": {
+    "tick": 7804,
+    "p50_us": 855,
+    "p95_us": 1745,
+    "p99_us": 2125,
+    "max_us": 2588,
+    "active_neurons_last": 376,
+    "edge_visits_last": 7730,
+    "free_internal_heap_bytes": 94648,
+    "min_free_internal_heap_bytes": 94364,
+    "largest_free_block_bytes": 65535
+  },
+  "telemetry_idle": {
+    "tick": 4589,
+    "latest_tick_us": 854,
+    "missed_deadlines": 0,
+    "dropped_frames": 0
+  },
+  "behavioral": {
+    "heading_at_plus90_landmark_cdeg": 8600,
+    "motor_left_at_plus90": 750,
+    "motor_right_at_plus90": 750,
+    "loom_escape_delta": 264,
+    "loom_latest_tick_us": 1457,
+    "loom_missed_deadlines": 3998,
+    "gf_ablate_ack_status": 0,
+    "gf_ablated_loom_escape_delta": 0,
+    "restore_ack_status": 0,
+    "trace_tick": 8450,
+    "trace_bytes": 600,
+    "trace_active_bits": 506,
+    "trace_disable_ack_status": 0,
+    "reset_session_rotated": true,
+    "new_session_id": 2660490793
+  },
+  "link_stats": {
+    "rx_frames": 623,
+    "tx_frames": 239,
+    "rx_crc_errors": 0,
+    "duration_s": 11.89
+  }
+}

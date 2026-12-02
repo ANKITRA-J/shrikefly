@@ -1,0 +1,27 @@
+# Python / virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Raw FlyWire dataset downloads (large & pinned externally)
+data/raw/*
+!data/raw/README.md
+
+# Generated large binary / build artifacts
+build/
+desktop_cpp/third_party/
+firmware/shrike_fly/data/model.sfly
+results/behavior/*.jsonl
+*.elf
+*.bin
+*.map
+*.dylib
+*.so
+*.o
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
