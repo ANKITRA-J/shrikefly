@@ -1,14 +1,14 @@
-# ShrikeFly — Quantized Biological Fly Brain AI on Vicharak Shrike-Fi (ESP32-S3)
+# ShrikeFly — Quantized Biological Fly Brain SNN on Vicharak Shrike-Fi (ESP32-S3)
 
-**ShrikeFly** brings an authentic biological neural network to microcontroller hardware: it extracts a **4,800-neuron, 46,438-synapse** *Drosophila melanogaster* brain circuit from the **FlyWire FAFB v783** whole-brain connectome, **quantizes it from `FP32` down to `Q8V16` fixed-point integer math** (`INT8` synaptic weights, `INT16` voltages, `INT32` accumulators), and runs it live inside the **208.35 KiB internal SRAM** of a **Vicharak Shrike-Fi (ESP32-S3 @ 240 MHz)** — with zero PSRAM and zero cloud/GPU dependency.
+**ShrikeFly** brings an authentic biological neural circuit to microcontroller hardware: it extracts a **4,800-neuron, 46,438-synapse** *Drosophila melanogaster* brain circuit from the **FlyWire FAFB v783** whole-brain connectome, **quantizes it from `FP32` down to `Q8V16` fixed-point integer math** (`INT8` synaptic weights, `INT16` voltages, `INT32` accumulators), and runs it live inside the **208.35 KiB internal SRAM** of a **Vicharak Shrike-Fi (ESP32-S3 @ 240 MHz)** — with zero PSRAM and zero cloud/GPU dependency.
 
 Your Mac acts purely as the **Control Center & sensory/body interface** via a native **`1.3M` C++/OpenGL/ImGui desktop app** (`build/ShrikeFlyControl`), while **100% of neural spiking, synaptic propagation, lesioning/strokes, heading decoding, and escape decisions happen on the ESP32-S3**.
 
 ---
 
-## Why Edge-Quantized Connectome AI?
+## Why a Quantized Connectome SNN?
 
-Instead of training a black-box neural network from scratch, ShrikeFly compiles real biological connectome wiring into a deterministic **Spiking Neural Network (SNN)**:
+Instead of training a black-box statistical model from scratch, ShrikeFly compiles real biological connectome wiring directly into a deterministic **Spiking Neural Network (SNN)**:
 
 - **Real Biological Circuits (`FlyWire v783`):** Combines the **Central Complex Heading Compass** (`EPG`, `PEN`, `Delta7`, `ER` sun landmark & `PFL` L/R leg steering) with the **Visual Looming Escape Reflex** (`LPLC2/LC4` eyes -> `2` **Giant Fiber (`GF`)** jump-takeoff command neurons).
 - **`FP32` -> `Q8V16` Quantization (`2.5×+` Memory Reduction):** Compresses full-precision connectome storage (`528.5 KiB` FP32) down to a **`173.63 KiB`** CRC-verified `.sfly` image (`model_q8v16.sfly`) + **`35.5 KiB`** runtime state (`208.35 KiB` total internal SRAM), verified bit-exact across **`57/57`** parity tests between Python reference, host C++, and ESP32-S3 firmware.
