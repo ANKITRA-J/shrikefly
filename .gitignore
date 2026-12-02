@@ -16,6 +16,7 @@ firmware/shrike_fly/data/model.sfly
 results/behavior/*.jsonl
 *.elf
 *.bin
+!firmware/prebuilt/*.bin
 *.map
 *.dylib
 *.so

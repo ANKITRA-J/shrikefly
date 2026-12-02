@@ -4,6 +4,7 @@ set -euo pipefail
 # ShrikeFly Setup, Flash & Launch Script
 # Run inside the repository root: ./shrikefly.sh
 # Options:
+#   --prebuilt      Flash precompiled binaries directly (skips Arduino compile & mklittlefs)
 #   --no-flash      Build/verify desktop app & open it without flashing ESP32-S3
 #   --no-launch     Flash/build without opening the desktop window
 #   --port <dev>    Use a specific serial port (e.g. /dev/cu.usbserial-0001)
@@ -15,11 +16,16 @@ cd "$ROOT_DIR"
 
 DO_FLASH=1
 DO_LAUNCH=1
+USE_PREBUILT=0
 PORT_ARG="auto"
 ARDUINO_CLI_BIN="/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/arduino-cli"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --prebuilt)
+            USE_PREBUILT=1
+            shift
+            ;;
         --no-flash)
             DO_FLASH=0
             shift
@@ -39,7 +45,7 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         -h|--help)
-            sed -n '3,11p' "$0" | sed 's/^# \?//'
+            sed -n '4,12p' "$0" | sed 's/^# \?//'
             exit 0
             ;;
         *)
@@ -126,9 +132,15 @@ if [[ "$DO_FLASH" -eq 1 ]]; then
     if [[ -z "$DETECTED_PORT" ]]; then
         echo "[board] No Shrike ESP32-S3 USB port detected — skipping flash."
         echo "[board] Connect USB cable anytime and re-run ./shrikefly.sh to flash firmware."
-    elif [[ -z "$ARDUINO_CLI_BIN" || ! -x "$ARDUINO_CLI_BIN" ]]; then
-        echo "[warn] arduino-cli not found — cannot flash firmware automatically."
-        echo "[warn] Install Arduino IDE / arduino-cli, or launch app with --no-flash."
+    elif [[ "$USE_PREBUILT" -eq 1 || -z "$ARDUINO_CLI_BIN" || ! -x "$ARDUINO_CLI_BIN" ]]; then
+        if [[ -x "$ROOT_DIR/firmware/prebuilt/flash_unix.sh" ]]; then
+            echo "[flash] Using prebuilt ESP32-S3 binaries (no Arduino IDE compile needed) on $DETECTED_PORT..."
+            if ! "$ROOT_DIR/firmware/prebuilt/flash_unix.sh" "$DETECTED_PORT"; then
+                echo "[warn] Prebuilt flash did not complete (check BOOT+RST or esptool); launching desktop app..."
+            fi
+        else
+            echo "[warn] arduino-cli and firmware/prebuilt/flash_unix.sh not found — launching desktop app..."
+        fi
     else
         echo "[flash] Flashing ESP32-S3 firmware + Q8V16 brain on $DETECTED_PORT..."
         if ! "$PY_BIN" "$ROOT_DIR/tools/build_firmware.py" \

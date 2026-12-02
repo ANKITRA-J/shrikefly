@@ -74,7 +74,23 @@ cd shrikefly
   ```bash
   ./shrikefly.sh --no-flash
   ```
-- Other options: `./shrikefly.sh --no-launch` (build/flash without opening GUI), `./shrikefly.sh --port /dev/cu.usbmodem101`.
+- Other options: `./shrikefly.sh --prebuilt` (flash prebuilt binaries directly, skipping Arduino compile), `./shrikefly.sh --no-launch` (build/flash without opening GUI), `./shrikefly.sh --port /dev/cu.usbmodem101`.
+
+### Prebuilt Firmware Bundle (`firmware/prebuilt/` — Windows / Linux / Zero-Compile Flash)
+
+You don't need Arduino IDE, `arduino-cli`, `mklittlefs`, or Python compilation scripts just to flash your Vicharak Shrike-Fi. Precompiled binaries for the ESP32-S3 (`Q8V16`, `4,800` neurons) are packaged under [firmware/prebuilt/](firmware/prebuilt/README.md):
+
+- **Windows (`esptool` only):**
+  ```bat
+  cd firmware\prebuilt
+  flash_windows.bat COM4
+  ```
+- **macOS / Linux (`esptool` only):**
+  ```bash
+  ./firmware/prebuilt/flash_unix.sh
+  ```
+- **Web Browser (no CLI install):** Use Chrome/Edge WebSerial ESPTool with the 5 offset files listed in [firmware/prebuilt/README.md](firmware/prebuilt/README.md).
+- **Note on Desktop Control Center:** The native C++/OpenGL app (`build/ShrikeFlyControl`) targets macOS Cocoa; Windows/Linux users can still flash the ESP32-S3 brain with `firmware/prebuilt/` and use serial tools or the cross-platform Python/Ursina viewer (`desktop/fly_brain_3d.py`).
 
 ---
 
@@ -123,6 +139,7 @@ cd shrikefly
 │   └── src/                      # main.mm, lab_state.*, ui_panels.*, gl_viewports.*, serial_transport.*
 ├── firmware/
 │   ├── shrike_fly/               # ESP32-S3 dual-core Arduino firmware & Q8V16 SNN C++ kernel
+│   ├── prebuilt/                 # Precompiled .bin images + flash_windows.bat / flash_unix.sh
 │   └── host_tests/               # Host C++ bridge -> build/libshrikefly_host.dylib
 ├── data/processed/               # Pre-extracted FlyWire v783 circuit (brain_3d.json, parquet, manifest)
 ├── configs/                      # FlyWire schemas, circuits (combined/escape/heading), Q* profiles
