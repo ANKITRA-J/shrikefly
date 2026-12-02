@@ -81,6 +81,9 @@ Our 4,800-neuron model fits cleanly inside **`208.35 KiB` of internal SRAM** wit
 
 Rather than crunching precision down to broken 2-bit approximations, we can treat the Shrike-Fi's **8 MB SPI Flash as a swappable brain cartridge bank**:
 
+> **[Insert Image: `site/assets/flash_swap.png`]**
+> *Caption: Modular Flash circuit paging: 8 MB SPI Flash stores multiple quantized `.sfly` connectome lobes while a ~64-byte context register seeds the active SRAM slot on swap.*
+
 - Because `model_loader.cpp` already validates and loads `.sfly` images dynamically from LittleFS into SRAM via CRC-32 checks, `8 MB` Flash easily holds **10–15+ specialized lobes** at `~175–300 KiB` each:
   - **Bank 0 (`/models/escape_compass.sfly`):** Visual loom escape + `EPG` sun compass (`4,800` cells — built and running live today).
   - **Bank 1 (`/models/olfactory_mb.sfly`):** Antennal Lobe (`AL`) + Mushroom Body (`KC / MBON`) odor valence and associative learning.

@@ -3,7 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ShrikeFly — Running a 4,800-Neuron Biological Fly Brain on an ESP32-S3</title>
+  <title>Putting 4,800 Real Fruit Fly Neurons Inside 208 KiB of ESP32-S3 SRAM</title>
+  <meta name="author" content="Ankit Raj" />
+  <meta name="description" content="How we extracted two biological circuits from FlyWire v783, chose ESP32-S3 standalone over ForgeFPGA, quantized to Q8V16 fixed-point C++, and built a 1.3 MB native OpenGL Control Center." />
+  <link rel="canonical" href="https://sunny-biscotti-57d9c7.netlify.app/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Putting 4,800 Real Fruit Fly Neurons Inside 208 KiB of ESP32-S3 SRAM" />
+  <meta property="og:description" content="How we extracted two biological circuits from FlyWire v783, rejected FPGA offload in favor of Q8V16 fixed-point ESP32-S3 execution, and built a native 1.3 MB C++/OpenGL Control Center." />
+  <meta property="og:url" content="https://sunny-biscotti-57d9c7.netlify.app/" />
+  <meta property="og:image" content="https://sunny-biscotti-57d9c7.netlify.app/assets/live_evasion.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -16,294 +24,213 @@
         <a href="#quantization">Quantization</a>
         <a href="#results">Measured Results</a>
         <a href="#future">Flash Swapping</a>
+        <a href="https://github.com/ANKITRA-J/shrikefly" target="_blank" rel="noopener">GitHub</a>
       </nav>
     </div>
   </header>
 
   <main class="container">
-    <div class="hero">
-      <div class="eyebrow">FlyWire FAFB v783 &bull; Q8V16 Fixed-Point SNN &bull; Vicharak Shrike-Fi</div>
-      <h1>Putting 4,800 Real Fruit Fly Neurons Inside 208 KiB of ESP32-S3 SRAM</h1>
-      <p class="lead">
-        Most neural hardware demos keep the heavy compute on a laptop and stream results over serial.
-        ShrikeFly flips that split: a native 1.3 MB C++/OpenGL Control Center acts only as the sensory
-        world and 3D monitor, while the entire quantized biological connectome executes live inside
-        internal SRAM on a $10 ESP32-S3 microcontroller over USB.
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="https://github.com/ANKITRA-J/shrikefly" target="_blank" rel="noopener">View Code on GitHub</a>
-      </div>
+    <article>
+      <header class="hero">
+        <div class="eyebrow">FlyWire FAFB v783 &bull; Q8V16 Fixed-Point SNN &bull; Vicharak Shrike-Fi</div>
+        <h1>Putting 4,800 Real Fruit Fly Neurons Inside 208 KiB of ESP32-S3 SRAM</h1>
+        <p class="lead">
+          Most neural hardware demos keep heavy compute on a laptop and treat the board like a serial bridge.
+          ShrikeFly flips that split: a native 1.3 MB C++/OpenGL Control Center acts only as the sensory
+          world and 3D monitor, while the entire quantized biological connectome executes live inside
+          internal SRAM on a $10 ESP32-S3 microcontroller over USB.
+        </p>
 
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-value">4,800 / 46,438</div>
-          <div class="stat-label">FlyWire v783 neurons &amp; edges</div>
+        <ul class="stats-grid">
+          <li class="stat-card">
+            <strong class="stat-value">4,800 / 46,438</strong>
+            <span class="stat-label">FlyWire v783 neurons &amp; edges</span>
+          </li>
+          <li class="stat-card">
+            <strong class="stat-value">173.63 KiB</strong>
+            <span class="stat-label">Quantized .sfly image (Q8V16)</span>
+          </li>
+          <li class="stat-card">
+            <strong class="stat-value">208.35 KiB</strong>
+            <span class="stat-label">Internal SRAM (0 PSRAM)</span>
+          </li>
+          <li class="stat-card">
+            <strong class="stat-value">855 &mu;s / 1.46 ms</strong>
+            <span class="stat-label">ESP32-S3 idle / loom burst tick</span>
+          </li>
+          <li class="stat-card">
+            <strong class="stat-value">57 / 57</strong>
+            <span class="stat-label">Bit-exact C++ parity tests</span>
+          </li>
+        </ul>
+      </header>
+
+      <section id="why-esp32">
+        <h2>Why We Chose the ESP32-S3 Standalone Over the Onboard FPGA</h2>
+        <p>
+          The <strong>Vicharak Shrike-Fi</strong> pairs a dual-core <strong>ESP32-S3 @ 240 MHz</strong> (8 MB Flash) with a tiny onboard
+          <strong>Renesas SLG47910 ForgeFPGA</strong>. Early on we had to decide where the brain should actually execute.
+        </p>
+        <p>
+          Trying to squeeze a 4,800-neuron connectome onto the ForgeFPGA hit hard silicon limits right away: the <code>SLG47910</code> only carries
+          <strong>1,120 LUTs</strong>, <strong>4 KiB BRAM</strong>, and <strong>640 bytes</strong> of distributed RAM, with no hardware floating-point unit
+          and nowhere near enough memory for <code>46,438</code> synaptic weights. Worse, streaming currents and spike bitmaps back and forth across
+          the board's 4 MHz MCU&ndash;FPGA SPI link already exceeds a <code>1 ms</code> biological timestep (<code>&gt; 2,176 &mu;s</code> per round-trip for just 512 cells).
+        </p>
+        <p>
+          Instead of shrinking the project down to a 128-neuron FPGA toy circuit, we dedicated the architecture squarely to the
+          <strong>ESP32-S3 standalone</strong>, disabled <strong>PSRAM</strong> for deterministic internal DRAM timing, and quantized everything down
+          to pure integer arithmetic so every spike propagates locally on chip.
+        </p>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>On the ESP32-S3 (Complete Brain Engine)</h3>
+            <ul>
+              <li><strong>Core 1 (1 ms timer task):</strong> Holds all 4,800 membrane voltages (<code>int16_t</code>), CSR synapses (<code>int8_t</code>), and sensory lookup tables cleanly in internal DRAM.</li>
+              <li><strong>Pure integer decode:</strong> Computes circular-mean <code>EPG</code> heading angle, bilateral <code>PFL</code> leg steering drive, and 2-cell <code>GF</code> escape takeoff triggers.</li>
+              <li><strong>Live causal lesions:</strong> Applies 4,800-bit ablation masks on tick boundaries over USB to simulate targeted neural strokes.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>On macOS (1.3 MB Native C++ / OpenGL 3D App)</h3>
+            <ul>
+              <li><strong>No Python/Ursina at runtime:</strong> Built in pure C++17, Objective-C++, Cocoa, OpenGL 3.2 Core, and Dear ImGui (<code>4,504</code> LOC) compiling to a standalone ARM64 binary.</li>
+              <li><strong>Sensory world &amp; body only:</strong> Simulates fly pose, sun landmark, darkness, and predator looming geometry, sending 16-byte binary frames over COBS + CRC-32.</li>
+              <li><strong>Live observability:</strong> Drives the 3D fly arena, zoomable 4,800-neuron connectome with traveling tract pulses, polar compass dial, and 4,800-bit live spike raster.</li>
+            </ul>
+          </div>
         </div>
-        <div class="stat-card">
-          <div class="stat-value">173.63 KiB</div>
-          <div class="stat-label">Quantized .sfly image (Q8V16)</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value">208.35 KiB</div>
-          <div class="stat-label">Internal SRAM (0 PSRAM)</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value">855 &mu;s / 1.46 ms</div>
-          <div class="stat-label">ESP32-S3 idle / loom burst tick</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value">57 / 57</div>
-          <div class="stat-label">Bit-exact C++ parity tests</div>
-        </div>
-      </div>
-    </div>
 
-    <section id="why-esp32">
-      <h2>Why We Chose the ESP32-S3 Standalone Over the Onboard FPGA</h2>
-      <p>
-        The <strong>Vicharak Shrike-Fi</strong> pairs a dual-core <strong>ESP32-S3 @ 240 MHz</strong> (8 MB Flash) with a tiny onboard
-        <strong>Renesas SLG47910 ForgeFPGA</strong>. Early on we had to decide where the brain should actually execute.
-      </p>
-      <p>
-        Trying to squeeze a 4,800-neuron connectome onto the ForgeFPGA hit hard silicon walls immediately: the <code>SLG47910</code> only has
-        <strong>1,120 LUTs</strong>, <strong>4 KiB BRAM</strong>, and <strong>640 bytes</strong> of distributed RAM, with no hardware floating-point unit
-        and nowhere near enough memory for <code>46,438</code> synaptic weights. Worse, streaming currents and spike bitmaps back and forth across
-        the board's 4 MHz MCU&ndash;FPGA SPI link already exceeds a <code>1 ms</code> biological timestep (<code>&gt; 2,176 &mu;s</code> per round-trip for just 512 cells).
-      </p>
-      <p>
-        So instead of shrinking the brain down to a toy 128-neuron FPGA circuit, we dedicated the FPGA-free architecture squarely to the
-        <strong>ESP32-S3</strong>, turned <strong>PSRAM completely off</strong> for deterministic internal DRAM timing, and quantized everything down
-        to pure integer arithmetic so every spike propagates locally on chip.
-      </p>
-
-      <div class="two-col">
-        <div class="card">
-          <h3>On the ESP32-S3 (Complete Brain Engine)</h3>
-          <ul>
-            <li><strong>Core 1 (1 ms timer task):</strong> Holds all 4,800 membrane voltages (<code>int16_t</code>), CSR synapses (<code>int8_t</code>), and sensory lookup tables cleanly in internal DRAM.</li>
-            <li><strong>Pure integer decode:</strong> Computes circular-mean <code>EPG</code> heading angle, bilateral <code>PFL</code> leg steering drive, and 2-cell <code>GF</code> escape takeoff triggers.</li>
-            <li><strong>Live causal lesions:</strong> Applies 4,800-bit ablation masks on tick boundaries over USB to simulate targeted neural strokes.</li>
-          </ul>
-        </div>
-        <div class="card">
-          <h3>On macOS (1.3 MB Native C++ / OpenGL 3D App)</h3>
-          <ul>
-            <li><strong>No Python/Ursina at runtime:</strong> Built in pure C++17, Objective-C++, Cocoa, OpenGL 3.2 Core, and Dear ImGui (<code>4,504</code> LOC) compiling to a standalone ARM64 binary.</li>
-            <li><strong>Sensory world &amp; body only:</strong> Simulates fly pose, sun landmark, darkness, and predator looming geometry, sending 16-byte binary frames over COBS + CRC-32.</li>
-            <li><strong>Live observability:</strong> Drives the 3D fly arena, zoomable 4,800-neuron connectome with traveling tract pulses, polar compass dial, and 4,800-bit live spike raster.</li>
-          </ul>
-        </div>
-      </div>
-
-      <figure>
-        <img src="assets/live_evasion.png" alt="ShrikeFly C++ Control Center live over USB showing EVADED predator jump in 306 ms" />
-        <figcaption>
-          Live USB telemetry streaming from ESP32-S3 (<code>/dev/cu.usbmodem101</code>, <code>Tick: 203068</code>): LPLC2 looming detectors fire, the 2 Giant Fiber command cells trigger an escape jump (<code>306 ms</code> latency, <code>+196 ms</code> margin before impact), while EPG compass wedges track the visual cue.
-        </figcaption>
-      </figure>
-    </section>
-
-    <section id="connectome">
-      <h2>Carving Two Real Circuits Out of 139,248 FlyWire Neurons</h2>
-      <p>
-        We started from the whole-brain adult <em>Drosophila melanogaster</em> electron-microscopy dataset (FlyWire FAFB <code>v783</code>):
-        <code>139,248</code> annotated neurons and <code>15,091,983</code> directed synaptic pairs. Rather than training synthetic weights from scratch,
-        <code>tools/extract_flywire.py</code> seeds <strong>707 identified biological neurons</strong> and expands 3 hops across candidate partners up to
-        <strong>4,800 cells</strong> (<code>326,175</code> raw chemical edges):
-      </p>
-      <ul>
-        <li><strong>Circuit A &mdash; Visual Looming Escape:</strong> Bilateral <code>LPLC2 / LPLC1 / LC4</code> optic projection neurons converging onto left and right <strong>Giant Fiber (<code>GF / DNp01</code>)</strong> takeoff command cells.</li>
-        <li><strong>Circuit B &mdash; Central Complex Compass &amp; Steering:</strong> Visual ring neurons (<code>ER</code>) projecting into a 16-wedge <code>EPG</code> heading ring sharpened by <code>Delta7</code> inhibition, updated by left/right <code>PEN</code> angular-velocity integrators (<code>+3.4&deg;..+5.5&deg;</code> right vs. <code>-5.1&deg;..-6.4&deg;</code> left directional shifts), and read out through <code>PFL1/2/3</code> motor steering neurons.</li>
-      </ul>
-      <p>
-        Instead of hand-labeling angles for the 16 <code>EPG</code> wedges, the extractor infers each <code>EPG</code> cell's circular preferred angle directly from the <strong>connectivity eigenmodes</strong> of its biological <code>EPG&ndash;CX</code> synaptic graph.
-      </p>
-    </section>
-
-    <section id="quantization">
-      <h2>Pruning Traps &amp; Why INT4 Collapsed While Q8V16 Held</h2>
-      <p>
-        Continuous <code>FP32</code> matrices for this 4,800-neuron graph take <code>528.5 KiB</code> &mdash; leaving almost no headroom in internal SRAM once FreeRTOS stacks, LittleFS, and USB CDC buffers load. Simply raising a uniform synapse count filter broke directional behavior.
-      </p>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Profile / Pruning</th>
-              <th>Est. SRAM (KiB)</th>
-              <th>Held-Out Escape Det / FP</th>
-              <th>Heading Cue MAE</th>
-              <th>Measured Behavior</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>FP32</code> (46,438 edges)</td>
-              <td>528.5 KiB</td>
-              <td>100% / 0%</td>
-              <td>51.00&deg;</td>
-              <td>Scientific reference; too large for internal SRAM safety margin</td>
-            </tr>
-            <tr>
-              <td><code>Q8V16</code> (uniform <code>min_syn=10</code>)</td>
-              <td>166.1 KiB</td>
-              <td>100% / 0%</td>
-              <td>49.24&deg;</td>
-              <td>Strips delicate core CX edges; compass tracking degrades</td>
-            </tr>
-            <tr class="highlight-row">
-              <td><strong><code>Q8V16</code> (<code>min_syn=10</code> + core &ge; 3)</strong></td>
-              <td><strong>208.35 KiB</strong></td>
-              <td><strong>100% / 0%</strong></td>
-              <td><strong>4.32&deg;</strong></td>
-              <td><strong>Deployed model: keeps 14,427 core edges; 0.988&times; FP32 rate</strong></td>
-            </tr>
-            <tr>
-              <td><code>Q8V8</code> (INT8 weights, INT8 V)</td>
-              <td>203.7 KiB</td>
-              <td>100% / 0%</td>
-              <td>4.52&deg;</td>
-              <td>Higher darkness bump decay (conf <code>0.106</code> vs <code>0.328</code>)</td>
-            </tr>
-            <tr>
-              <td><code>Q4V16</code> (INT4 weights)</td>
-              <td>185.7 KiB</td>
-              <td>0% / 0%</td>
-              <td>180.00&deg;</td>
-              <td>Zeroes 62.5% of weights; breaks <code>LPLC2 &rarr; GF</code> escape</td>
-            </tr>
-            <tr>
-              <td><code>Q2V16</code> (ternary weights)</td>
-              <td>174.3 KiB</td>
-              <td>0% / 0%</td>
-              <td>4.68&deg;</td>
-              <td>95.4% weights zeroed; network stalls at 3.5 Hz</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <figure>
-        <img src="assets/quant_sweep.png" alt="Pruning SRAM vs synapse retention and precision sweep plots" />
-        <figcaption>
-          Measured pruning and precision frontier across FlyWire v783 (<code>N=4,800</code>): preserving core biological pathways down to 3 contacts rescues heading accuracy (<code>4.32&deg;</code> MAE) inside a <code>173.63 KiB</code> binary.
-        </figcaption>
-      </figure>
-    </section>
-
-    <section id="results">
-      <h2>Measured Hardware Benchmarks &amp; What We Debugged</h2>
-      <p>
-        Once compiled into the zero-copy <code>.sfly</code> format and flashed into LittleFS (using <a href="https://github.com/ANKITRA-J/shrikefly/tree/main/firmware/prebuilt" target="_blank" rel="noopener">prebuilt <code>.bin</code> images</a> requiring only <code>esptool</code>), every subsystem passed direct hardware probes (<code>board_probe.json</code>) and behavioral suites (<code>escape_flywire_q8v16.json</code>, <code>heading_flywire_q8v16.json</code>):
-      </p>
-      <ul>
-        <li><strong>Hardware Escape &amp; Causal Proof:</strong> <code>100%</code> held-out escape detection across four approaching speeds (GF reaction <code>263&ndash;578 ms</code>) with <code>0%</code> false positives on static/receding objects. Over live USB, looming stimulus fired <code>264</code> GF events; sending <code>CTRL_ABLATE_GROUP</code> for just the 2 <code>GF</code> neurons dropped escape events straight to <code>0</code>.</li>
-        <li><strong>Compass Lock &amp; Circuit Ablations:</strong> Landmark at <code>+90&deg;</code> locked live ESP32 EPG decoding to <code>+86.0&deg;</code> (<code>4.32&deg;</code> held-out MAE across test angles). Silencing <code>EPG</code> drops ring output to <code>0</code> spikes; silencing <code>PEN</code> breaks confidence (<code>0.103</code>); silencing <code>Delta7</code> removes lateral inhibition and spikes <code>3,352</code> times in 200 ms with no coherent lock.</li>
-        <li><strong>Dual-Core Stability &amp; Link Integrity:</strong> Across 623 RX / 239 TX packets with live 600-byte full-brain trace streaming (<code>506</code> active firing bits captured at tick 8,450), USB recorded <strong><code>0</code> CRC errors</strong>, <strong><code>0</code> dropped frames</strong>, and <code>94,648 B</code> steady internal heap margin.</li>
-      </ul>
-
-      <div class="two-col">
-        <figure style="margin: 0;">
-          <img src="assets/stroke_lesion.png" alt="Simulated CX + Motor stroke collapsing the fly and crossing out dead neurons in 3D" />
+        <figure>
+          <img src="assets/live_evasion.png" alt="ShrikeFly C++ Control Center live over USB showing EVADED predator jump in 306 ms" />
           <figcaption>
-            Live lesion / stroke experiment: silencing 185 neurons (<code>EPG</code>, <code>PEN</code>, <code>Delta7</code>, <code>PFL</code>) collapses walking while marking dead cells in 3D with pulsing red <code>X</code> crosshairs.
+            Live USB telemetry streaming from ESP32-S3 (<code>/dev/cu.usbmodem101</code>, <code>Tick: 203068</code>): LPLC2 looming detectors fire, the 2 Giant Fiber command cells trigger an escape jump (<code>306 ms</code> latency, <code>+196 ms</code> margin before impact), while EPG compass wedges track the visual cue.
           </figcaption>
         </figure>
-        <figure style="margin: 0;">
-          <img src="assets/ui_overview.png" alt="Updated ShrikeFly C++ Control Center with Clear Bump dial and Head-Sun readout" />
+      </section>
+
+      <section id="connectome">
+        <h2>Carving Two Real Circuits Out of 139,248 FlyWire Neurons</h2>
+        <p>
+          We started from the whole-brain adult <em>Drosophila melanogaster</em> electron-microscopy dataset (FlyWire FAFB <code>v783</code>):
+          <code>139,248</code> annotated neurons and <code>15,091,983</code> directed synaptic pairs. Rather than training synthetic weights from scratch,
+          <code>tools/extract_flywire.py</code> seeds <strong>707 identified biological neurons</strong> and expands 3 hops across candidate partners up to
+          <strong>4,800 cells</strong> (<code>326,175</code> raw chemical edges):
+        </p>
+        <ul>
+          <li><strong>Circuit A &mdash; Visual Looming Escape:</strong> Bilateral <code>LPLC2 / LPLC1 / LC4</code> optic projection neurons converging onto left and right <strong>Giant Fiber (<code>GF / DNp01</code>)</strong> takeoff command cells.</li>
+          <li><strong>Circuit B &mdash; Central Complex Compass &amp; Steering:</strong> Visual ring neurons (<code>ER</code>) projecting into a 16-wedge <code>EPG</code> heading ring sharpened by <code>Delta7</code> inhibition, shifted by left/right <code>PEN</code> angular-velocity integrators (<code>+3.4&deg;..+5.5&deg;</code> right vs. <code>-5.1&deg;..-6.4&deg;</code> left), and read out through <code>PFL1/2/3</code> motor steering neurons.</li>
+        </ul>
+        <p>
+          Rather than hand-labeling angles for the 16 <code>EPG</code> wedges, the extractor infers each <code>EPG</code> cell's circular preferred angle directly from the <strong>connectivity eigenmodes</strong> of its biological <code>EPG&ndash;CX</code> synaptic graph.
+        </p>
+      </section>
+
+      <section id="quantization">
+        <h2>Pruning Traps &amp; Why INT4 Collapsed While Q8V16 Held</h2>
+        <p>
+          Continuous <code>FP32</code> matrices for this 4,800-neuron graph take <code>528.5 KiB</code> &mdash; leaving almost no headroom in internal SRAM once FreeRTOS stacks, LittleFS, and USB CDC buffers load. Simply raising a uniform synapse count filter broke directional behavior:
+        </p>
+
+        <ul class="profile-list">
+          <li><strong><code>FP32</code> Baseline (46,438 edges):</strong> <code>528.5 KiB</code> SRAM | <code>100%</code> escape detection, <code>51.00&deg;</code> heading MAE &mdash; scientific reference, too heavy for internal SRAM margin.</li>
+          <li><strong><code>Q8V16</code> Uniform Pruning (<code>min_syn=10</code>):</strong> <code>166.1 KiB</code> SRAM | <code>100%</code> escape detection, but strips sparse CX synapses and degrades cue tracking to <code>49.24&deg;</code> MAE.</li>
+          <li class="highlight-row"><strong><code>Q8V16</code> Selective Pruning (<code>min_syn=10</code> + core &ge; 3):</strong> <code>208.35 KiB</code> SRAM | <strong>Selected model:</strong> keeps <code>14,427</code> core biological edges (<code>46,438</code> total), achieving <strong><code>100%</code> escape / <code>0%</code> false positives</strong>, <strong><code>4.32&deg;</code> heading MAE</strong>, and <strong><code>0.988&times;</code> FP32 spike rate parity</strong>.</li>
+          <li><strong><code>Q8V8</code> (INT8 weights, INT8 V):</strong> <code>203.7 KiB</code> SRAM | <code>100%</code> escape, <code>4.52&deg;</code> MAE, but loses darkness memory confidence (<code>0.106</code> vs. <code>0.328</code>).</li>
+          <li><strong><code>Q4V16</code> (INT4 weights):</strong> <code>185.7 KiB</code> SRAM | Zeroes <code>62.5%</code> of synapses under P99 scaling, breaking <code>LPLC2 &rarr; GF</code> escape (<code>0%</code> detection, <code>180.00&deg;</code> MAE).</li>
+          <li><strong><code>Q2V16</code> (Ternary weights):</strong> <code>174.3 KiB</code> SRAM | Zeroes <code>95.4%</code> of synapses; network stalls at <code>3.5 Hz</code> (<code>0%</code> escape).</li>
+        </ul>
+
+        <figure>
+          <img src="assets/quant_sweep.png" alt="Pruning SRAM vs synapse retention and precision sweep plots across FlyWire v783" />
           <figcaption>
-            Native C++17 / OpenGL 3.2 Control Center: 16-sector polar <code>EPG</code> dial, <code>Clear Bump</code> reset, Head-Sun angle error readout, and rich neuroanatomy tooltips on hover.
+            Measured pruning and precision frontier across FlyWire v783 (<code>N=4,800</code>): preserving core biological pathways down to 3 contacts rescues heading accuracy (<code>4.32&deg;</code> MAE) inside a <code>173.63 KiB</code> binary.
           </figcaption>
         </figure>
-      </div>
+      </section>
 
-      <h3>Four Real Bugs We Fixed on Hardware</h3>
-      <ol>
-        <li>
-          <strong>Core 0's 8 KB Stack Overflow:</strong> Turning on 4,800-bit spike trace streaming initially blew through Arduino's Core 0 stack when temporary encode buffers lived on the stack. Rewriting COBS framing into a zero-allocation streaming <code>CobsWriter</code> + static RX frame structs restored <code>~6 KB</code> of free stack headroom.
-        </li>
-        <li>
-          <strong>Why a Walking-Paralyzed Fly Could Still Jump:</strong> Silencing <code>EPG/PEN/Delta7/PFL</code> (<code>CX + Walk</code> stroke) collapses walking posture, yet the fly still jumps when threatened. That faithfully reflects fly neuroanatomy: the 2-cell <code>LPLC2 &rarr; GF</code> escape shortcut bypasses central-complex walking circuits. Only <code>Escape Reflex</code> or <code>Massive Total</code> lesions shut off GF takeoff.
-        </li>
-        <li>
-          <strong>Attractor Hysteresis on <code>Cue +90/-90</code>:</strong> Stepping the sun straight across 180&deg; pinned the self-sustaining ring bump near <code>-44.7&deg;</code> against old activity until we pulsed <code>SF_CTRL_RESET</code> (<code>Clear Bump</code>) cleanly between test angles.
-        </li>
-        <li>
-          <strong>1 ms Idle Speed vs. Burst Overruns:</strong> Core 1 executes resting steps in <code>855 &mu;s</code> (<code>0</code> missed deadlines). Heavy loom bursts (<code>376&ndash;779</code> simultaneously firing cells across <code>4,573&ndash;7,730</code> edges) take <code>1,457&ndash;1,575 &mu;s</code> (<code>p99 = 2,125 &mu;s</code>). Zero frames or spikes ever drop (<code>Drop = 0</code>); simulated time simply paces cleanly at ~<code>0.65&times;</code> real time.
-        </li>
-      </ol>
-    </section>
+      <section id="results">
+        <h2>Measured Hardware Benchmarks &amp; What We Debugged</h2>
+        <p>
+          Once compiled into the zero-copy <code>.sfly</code> format and flashed into LittleFS (with <a href="https://github.com/ANKITRA-J/shrikefly/tree/main/firmware/prebuilt" target="_blank" rel="noopener">prebuilt <code>.bin</code> binaries</a> requiring only <code>esptool</code>), every subsystem passed direct hardware probes (<code>board_probe.json</code>) and behavioral suites (<code>escape_flywire_q8v16.json</code>, <code>heading_flywire_q8v16.json</code>):
+        </p>
+        <ul>
+          <li><strong>Hardware Escape &amp; Causal Proof:</strong> <code>100%</code> held-out escape detection across four approaching speeds (GF reaction <code>263&ndash;578 ms</code>) with <code>0%</code> false positives on static/receding objects. Over live USB, looming stimulus fired <code>264</code> GF events; sending <code>CTRL_ABLATE_GROUP</code> for just the 2 <code>GF</code> neurons dropped escape events straight to <code>0</code>.</li>
+          <li><strong>Compass Lock &amp; Circuit Ablations:</strong> Landmark at <code>+90&deg;</code> locked live ESP32 EPG decoding to <code>+86.0&deg;</code> (<code>4.32&deg;</code> held-out MAE across test angles). Silencing <code>EPG</code> drops ring output to <code>0</code> spikes; silencing <code>PEN</code> breaks confidence (<code>0.103</code>); silencing <code>Delta7</code> removes lateral inhibition and spikes <code>3,352</code> times in 200 ms with no coherent lock.</li>
+          <li><strong>Dual-Core Stability &amp; Link Integrity:</strong> Across 623 RX / 239 TX packets with live 600-byte full-brain trace streaming (<code>506</code> active firing bits captured at tick 8,450), USB recorded <strong><code>0</code> CRC errors</strong>, <strong><code>0</code> dropped frames</strong>, and <code>94,648 B</code> steady internal heap margin.</li>
+        </ul>
 
-    <section id="future">
-      <h2>Future Scope: Using Flash Memory to Swap Brain Circuits</h2>
-      <p>
-        Fitting 4,800 neurons into <code>208.35 KiB</code> of internal SRAM leaves ~<code>85&ndash;94 KiB</code> of free heap margin.
-        Meanwhile, the complete adult fly brain has <strong>139,248 neurons</strong> and over 15 million directed pairs &mdash; roughly 29&times; too big
-        for any microcontroller's internal SRAM if loaded simultaneously.
-      </p>
-      <p>
-        The clean path forward uses what we already built: <strong>8 MB of onboard SPI Flash acting as a modular cartridge bank</strong>.
-        Because <code>model_loader.cpp</code> validates and loads self-contained <code>.sfly</code> images dynamically from LittleFS into SRAM via CRC-32 checks,
-        the stock 8 MB Flash has room for <strong>10&ndash;15+ specialized brain lobes</strong> (~<code>175&ndash;300 KiB</code> each) that swap into SRAM as behavioral context changes.
-      </p>
+        <div class="two-col">
+          <figure style="margin: 0;">
+            <img src="assets/stroke_lesion.png" alt="Simulated CX + Motor stroke collapsing the fly and crossing out dead neurons in 3D" />
+            <figcaption>
+              Live lesion / stroke experiment: silencing 185 neurons (<code>EPG</code>, <code>PEN</code>, <code>Delta7</code>, <code>PFL</code>) collapses walking while marking dead cells in 3D with pulsing red <code>X</code> crosshairs.
+            </figcaption>
+          </figure>
+          <figure style="margin: 0;">
+            <img src="assets/ui_overview.png" alt="Updated ShrikeFly C++ Control Center with Clear Bump dial and Head-Sun readout" />
+            <figcaption>
+              Native C++17 / OpenGL 3.2 Control Center: 16-sector polar <code>EPG</code> dial, <code>Clear Bump</code> reset, Head-Sun angle error readout, and neuroanatomy lesion tooltips.
+            </figcaption>
+          </figure>
+        </div>
 
-      <div class="diagram-box">
-        <svg viewBox="0 0 880 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ESP32-S3 Flash Model Swapping Architecture">
-          <rect x="8" y="12" width="305" height="266" rx="8" fill="#09101f" stroke="#284066" stroke-width="1.5"/>
-          <text x="24" y="38" fill="#38bdf8" font-family="monospace" font-size="13" font-weight="bold">8 MB SPI FLASH (BANKED .SFLY)</text>
-          <rect x="24" y="54" width="273" height="44" rx="5" fill="#13223b" stroke="#38bdf8" stroke-width="1.2"/>
-          <text x="36" y="74" fill="#f8fafc" font-family="sans-serif" font-size="12" font-weight="bold">Bank 0: escape_compass.sfly</text>
-          <text x="36" y="90" fill="#94a3b8" font-family="monospace" font-size="11">4,800N | 173.6 KiB (Running Live)</text>
+        <h3>Four Real Bugs We Fixed on Hardware</h3>
+        <ol>
+          <li>
+            <strong>Core 0's 8 KB Stack Overflow:</strong> Turning on 4,800-bit spike trace streaming initially blew through Arduino's Core 0 stack when temporary encode buffers lived on the stack. Rewriting COBS framing into a zero-allocation streaming <code>CobsWriter</code> + static RX frame structs restored <code>~6 KB</code> of free stack headroom.
+          </li>
+          <li>
+            <strong>Why a Walking-Paralyzed Fly Could Still Jump:</strong> Silencing <code>EPG/PEN/Delta7/PFL</code> (<code>CX + Walk</code> stroke) collapses walking posture, yet the fly still jumps when threatened. That faithfully reflects fly neuroanatomy: the 2-cell <code>LPLC2 &rarr; GF</code> escape shortcut bypasses central-complex walking circuits. Only <code>Escape Reflex</code> or <code>Massive Total</code> lesions shut off GF takeoff.
+          </li>
+          <li>
+            <strong>Attractor Hysteresis on <code>Cue +90/-90</code>:</strong> Stepping the sun straight across 180&deg; pinned the self-sustaining ring bump near <code>-44.7&deg;</code> against old activity until we pulsed <code>SF_CTRL_RESET</code> (<code>Clear Bump</code>) cleanly between test angles.
+          </li>
+          <li>
+            <strong>1 ms Idle Speed vs. Burst Overruns:</strong> Core 1 executes resting steps in <code>855 &mu;s</code> (<code>0</code> missed deadlines). Heavy loom bursts (<code>376&ndash;779</code> simultaneously firing cells across <code>4,573&ndash;7,730</code> edges) take <code>1,457&ndash;1,575 &mu;s</code> (<code>p99 = 2,125 &mu;s</code>). Zero frames or spikes ever drop (<code>Drop = 0</code>); simulated time simply paces cleanly at ~<code>0.65&times;</code> real time.
+          </li>
+        </ol>
+      </section>
 
-          <rect x="24" y="108" width="273" height="44" rx="5" fill="#101b2e" stroke="#334e7b"/>
-          <text x="36" y="128" fill="#cbd5e1" font-family="sans-serif" font-size="12" font-weight="bold">Bank 1: olfactory_mb.sfly</text>
-          <text x="36" y="144" fill="#94a3b8" font-family="monospace" font-size="11">AL + Mushroom Body (~200 KiB)</text>
+      <section id="future">
+        <h2>Future Scope: Using Flash Memory to Swap Brain Circuits</h2>
+        <p>
+          Fitting 4,800 neurons into <code>208.35 KiB</code> of internal SRAM leaves ~<code>85&ndash;94 KiB</code> of free heap margin.
+          Meanwhile, the complete adult fly brain has <strong>139,248 neurons</strong> and over 15 million directed pairs &mdash; roughly 29&times; too big
+          for any microcontroller's internal SRAM if loaded simultaneously.
+        </p>
+        <p>
+          The clean path forward uses what we already built: <strong>8 MB of onboard SPI Flash acting as a modular cartridge bank</strong>.
+          Because <code>model_loader.cpp</code> validates and loads self-contained <code>.sfly</code> images dynamically from LittleFS into SRAM via CRC-32 checks,
+          the stock 8 MB Flash has room for <strong>10&ndash;15+ specialized brain lobes</strong> (~<code>175&ndash;300 KiB</code> each) that swap into SRAM as behavioral context changes.
+        </p>
 
-          <rect x="24" y="162" width="273" height="44" rx="5" fill="#101b2e" stroke="#334e7b"/>
-          <text x="36" y="182" fill="#cbd5e1" font-family="sans-serif" font-size="12" font-weight="bold">Bank 2: optomotor_flight.sfly</text>
-          <text x="36" y="198" fill="#94a3b8" font-family="monospace" font-size="11">HS/VS Flow &amp; Wing Control</text>
+        <figure>
+          <img src="assets/flash_swap.png" alt="ESP32-S3 8 MB SPI Flash to Internal SRAM Brain Circuit Swapping Architecture" />
+          <figcaption>
+            Modular Flash circuit paging: 8 MB SPI Flash stores multiple quantized <code>.sfly</code> connectome lobes while a compact ~64-byte context state seeds the incoming SRAM slot on swap.
+          </figcaption>
+        </figure>
 
-          <rect x="24" y="216" width="273" height="44" rx="5" fill="#101b2e" stroke="#334e7b"/>
-          <text x="36" y="236" fill="#cbd5e1" font-family="sans-serif" font-size="12" font-weight="bold">Bank N: grooming_motor.sfly</text>
-          <text x="36" y="252" fill="#94a3b8" font-family="monospace" font-size="11">10-15+ total circuits fit in 8 MB</text>
+        <ul>
+          <li><strong>Context-triggered circuit paging:</strong> A tiny sensory supervisor watches environmental triggers (predator loom velocity, odor concentration, optic-flow slip). When mode changes, the ESP32 snapshots a compact ~64-byte context vector (current <code>EPG</code> heading angle, angular velocity, threat arousal, valence), calls <code>sf_sim_free()</code>, reads the requested <code>.sfly</code> circuit from LittleFS into SRAM in ~20 ms, and seeds the incoming module before broadcasting a new <code>HELLO</code> session.</li>
+          <li><strong>Complete insect behavior via bank-switching:</strong> Instead of forcing 139,248 neurons into tiny microsecond budgets simultaneously or settling for broken 2-bit approximations, Flash bank-switching lets a single $10 microcontroller run escape, sun navigation, olfactory learning, flight stabilization, and motor grooming sequentially at full <code>Q8V16</code> fidelity.</li>
+        </ul>
+      </section>
 
-          <line x1="318" y1="145" x2="395" y2="145" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5,4"/>
-          <polygon points="395,140 407,145 395,150" fill="#38bdf8"/>
-          <text x="323" y="132" fill="#7dd3fc" font-family="monospace" font-size="10">~20 ms swap</text>
-
-          <rect x="410" y="28" width="260" height="234" rx="8" fill="#0d182b" stroke="#34d399" stroke-width="1.5"/>
-          <text x="426" y="54" fill="#34d399" font-family="monospace" font-size="13" font-weight="bold">INTERNAL SRAM (~208 KiB)</text>
-          <rect x="426" y="70" width="228" height="80" rx="5" fill="#13253d" stroke="#2c4a75"/>
-          <text x="438" y="92" fill="#f8fafc" font-family="sans-serif" font-size="12" font-weight="bold">Active Connectome Lobe</text>
-          <text x="438" y="112" fill="#cbd5e1" font-family="monospace" font-size="11">sf_sim_free() -&gt; LittleFS</text>
-          <text x="438" y="128" fill="#cbd5e1" font-family="monospace" font-size="11">-&gt; sf_load_sfly_from_buffer()</text>
-
-          <rect x="426" y="164" width="228" height="80" rx="5" fill="#192136" stroke="#facc15" stroke-width="1.2"/>
-          <text x="438" y="186" fill="#facc15" font-family="sans-serif" font-size="12" font-weight="bold">Persistent State (~64 B)</text>
-          <text x="438" y="206" fill="#cbd5e1" font-family="monospace" font-size="11">- EPG Heading Angle</text>
-          <text x="438" y="222" fill="#cbd5e1" font-family="monospace" font-size="11">- Threat Arousal / Valence</text>
-          <text x="438" y="238" fill="#cbd5e1" font-family="monospace" font-size="11">Seeds incoming .sfly bank</text>
-
-          <line x1="674" y1="145" x2="718" y2="145" stroke="#facc15" stroke-width="2"/>
-          <polygon points="718,140 730,145 718,150" fill="#facc15"/>
-
-          <rect x="732" y="54" width="138" height="182" rx="8" fill="#181f2c" stroke="#facc15" stroke-width="1.3"/>
-          <text x="746" y="84" fill="#facc15" font-family="monospace" font-size="12" font-weight="bold">BEHAVIOR LOOP</text>
-          <text x="746" y="112" fill="#f8fafc" font-family="sans-serif" font-size="12" font-weight="bold">ESP32-S3 Alone</text>
-          <text x="746" y="136" fill="#cbd5e1" font-family="sans-serif" font-size="11.5">Context router triggers</text>
-          <text x="746" y="152" fill="#cbd5e1" font-family="sans-serif" font-size="11.5">bank switch on odor,</text>
-          <text x="746" y="168" fill="#cbd5e1" font-family="sans-serif" font-size="11.5">loom, or flight shift.</text>
-          <text x="746" y="198" fill="#34d399" font-family="monospace" font-size="10.5">0 PSRAM | 10-15+ lobes</text>
-          <text x="746" y="216" fill="#94a3b8" font-family="monospace" font-size="10">Verified CRC-32 swap</text>
-        </svg>
-      </div>
-
-      <ul>
-        <li><strong>Context-triggered circuit paging:</strong> A tiny sensory supervisor watches environmental triggers (predator loom velocity, odor concentration, optic-flow slip). When mode changes, the ESP32 snapshots a compact ~64-byte context vector (current <code>EPG</code> heading angle, angular velocity, threat arousal, valence), calls <code>sf_sim_free()</code>, reads the requested <code>.sfly</code> circuit from LittleFS into SRAM in ~20 ms, and seeds the incoming module before broadcasting a new <code>HELLO</code> session.</li>
-        <li><strong>Complete insect behavior via bank-switching:</strong> Instead of forcing 139,248 neurons into tiny microsecond budgets simultaneously or settling for broken 2-bit approximations, Flash bank-switching lets a single $10 microcontroller run escape, sun navigation, olfactory learning, flight stabilization, and motor grooming sequentially at full <code>Q8V16</code> fidelity.</li>
-      </ul>
-    </section>
+      <section id="source">
+        <h2>Run or Flash It Yourself</h2>
+        <p>
+          Full C++ firmware, the native 1.3 MB macOS C++/OpenGL Control Center, prebuilt Windows/Linux/macOS binaries (<code>firmware/prebuilt/</code>), and all 57 bit-exact parity tests live in the <a href="https://github.com/ANKITRA-J/shrikefly" target="_blank" rel="noopener">ShrikeFly GitHub repository</a>.
+        </p>
+        <pre><code>git clone https://github.com/ANKITRA-J/shrikefly.git
+cd shrikefly
+./shrikefly.sh              # builds Mac C++ UI + flashes ESP32-S3
+./shrikefly.sh --prebuilt   # flashes precompiled binaries (no Arduino IDE needed)
+./shrikefly.sh --no-flash   # opens Control Center directly afterward</code></pre>
+      </section>
+    </article>
   </main>
 
   <footer>
