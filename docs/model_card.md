@@ -9,7 +9,7 @@
 - **Attribution & License**: CC-BY-4.0 (Schlegel et al. 2024; Dorkenwald et al. 2024 / FlyWire Consortium).
 
 ## 2. Subcircuit Selection Criteria (`configs/circuits/combined.yaml`)
-1. **Seeds (`707` neurons)**: `LPLC2` (210), `GF`/`DNp01` (2 bilateral cells, left & right), `EPG` (51 incl. `EPGt`), `PEN_a`/`PEN1` (20), `PEN_b`/`PEN2` (22), `PEG` (20), `Delta7` (42), `ER` ring neurons (278), `PFL2` (12), `PFL3` (24), `FC2` (85).
+1. **Seeds (`707` neurons)**: `LPLC2` (210), `GF`/`DNp01` (2 bilateral cells, left & right), `EPG` (51 incl. `EPGt`), `PEN_a`/`PEN1` (20), `PEN_b`/`PEN2` (22), `PEG` (20), `Delta7` (42), `ER` ring neurons (219 seeds; 278 total after Stage 1 expansion), `PFL2` (12), `PFL3` (24), `FC2` (85).
 2. **Stage 1 Pathway Expansion (`1-hop`, `>=5` synapses)**:
    - Visual escape (`+227` -> `934`): `LC4`, `LPLC1`, etc.
    - Heading visual ring (`+210` -> `1,144`): `TuBu`, `ExR`, `AOTU`, `MeTu`.

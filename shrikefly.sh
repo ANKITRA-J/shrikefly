@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# ShrikeFly Setup, Flash & Launch Script
+# ShrikeFly Setup, Smart Flash & Launch Script
 # Run inside the repository root: ./shrikefly.sh
+# Smart default: checks if your connected Shrike-Fi already has matching Q8V16 firmware;
+#   flashes automatically only when needed, and opens build/ShrikeFlyControl either way.
 # Options:
-#   --prebuilt      Flash precompiled binaries directly (skips Arduino compile & mklittlefs)
-#   --no-flash      Build/verify desktop app & open it without flashing ESP32-S3
-#   --no-launch     Flash/build without opening the desktop window
-#   --port <dev>    Use a specific serial port (e.g. /dev/cu.usbserial-0001)
+#   --flash         Force firmware + model flash even if already running ShrikeFly
+#   --prebuilt      Force precompiled binary flash directly (skips Arduino compile)
+#   --no-flash      Skip board probe/flash completely & open desktop app immediately
+#   --no-launch     Build/check/flash without opening the desktop window
+#   --port <dev>    Use a specific serial port (e.g. /dev/cu.usbmodem1101)
 #   --cli <path>    Override arduino-cli binary path
 #   -h, --help      Show usage
 
@@ -15,6 +18,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
 DO_FLASH=1
+FORCE_FLASH=0
 DO_LAUNCH=1
 USE_PREBUILT=0
 PORT_ARG="auto"
@@ -22,7 +26,14 @@ ARDUINO_CLI_BIN="/Applications/Arduino IDE.app/Contents/Resources/app/lib/backen
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --flash)
+            DO_FLASH=1
+            FORCE_FLASH=1
+            shift
+            ;;
         --prebuilt)
+            DO_FLASH=1
+            FORCE_FLASH=1
             USE_PREBUILT=1
             shift
             ;;
@@ -45,7 +56,7 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         -h|--help)
-            sed -n '4,12p' "$0" | sed 's/^# \?//'
+            sed -n '4,15p' "$0" | sed 's/^# \?//'
             exit 0
             ;;
         *)
@@ -118,7 +129,7 @@ if [[ "$DO_LAUNCH" -eq 1 || "$DO_FLASH" -eq 1 ]]; then
     fi
 fi
 
-# 4. Flash & verify ESP32-S3 firmware + LittleFS model image if a board is attached
+# 4. Smart check & flash: only flashes ESP32-S3 when missing/outdated (unless --flash or --no-flash)
 if [[ "$DO_FLASH" -eq 1 ]]; then
     if [[ ! -x "$ARDUINO_CLI_BIN" ]]; then
         ARDUINO_CLI_BIN="$(command -v arduino-cli || true)"
@@ -126,39 +137,73 @@ if [[ "$DO_FLASH" -eq 1 ]]; then
 
     DETECTED_PORT="$PORT_ARG"
     if [[ "$PORT_ARG" == "auto" ]]; then
-        DETECTED_PORT="$("$PY_BIN" -c 'from desktop.serial_link import detect_board_port; print(detect_board_port(prefer="uart") or "")')"
+        DETECTED_PORT="$("$PY_BIN" -c 'from desktop.serial_link import detect_board_port; print(detect_board_port(prefer="cdc" if not '"$FORCE_FLASH"' else "uart") or "")')"
     fi
 
+    NEEDS_FLASH=1
     if [[ -z "$DETECTED_PORT" ]]; then
-        echo "[board] No Shrike ESP32-S3 USB port detected — skipping flash."
+        NEEDS_FLASH=0
+        echo "[board] No Shrike ESP32-S3 USB port detected — opening desktop app without flashing."
         echo "[board] Connect USB cable anytime and re-run ./shrikefly.sh to flash firmware."
-    elif [[ "$USE_PREBUILT" -eq 1 || -z "$ARDUINO_CLI_BIN" || ! -x "$ARDUINO_CLI_BIN" ]]; then
-        if [[ -x "$ROOT_DIR/firmware/prebuilt/flash_unix.sh" ]]; then
-            echo "[flash] Using prebuilt ESP32-S3 binaries (no Arduino IDE compile needed) on $DETECTED_PORT..."
-            if ! "$ROOT_DIR/firmware/prebuilt/flash_unix.sh" "$DETECTED_PORT"; then
-                echo "[warn] Prebuilt flash did not complete (check BOOT+RST or esptool); launching desktop app..."
-            fi
+    elif [[ "$FORCE_FLASH" -eq 0 ]]; then
+        if "$PY_BIN" -c '
+import hashlib, sys
+from pathlib import Path
+from desktop.serial_link import SerialBoardLink
+port = sys.argv[1]
+sha = hashlib.sha256(Path("build/model_q8v16.sfly").read_bytes()).hexdigest()
+link = SerialBoardLink(port, expected_sha256_hex=sha)
+try:
+    h = link.connect(timeout_s=1.8)
+    ok = (not link.sha_mismatch) and h.n_neurons == 4800 and h.n_edges == 46438
+    if ok:
+        print(f"[board] ShrikeFly Q8V16 already running on {port} (sha256={h.model_sha256.hex()[:12]}) — skipping flash.")
+        sys.exit(0)
+    sys.exit(1)
+except Exception:
+    sys.exit(1)
+finally:
+    link.close()
+' "$DETECTED_PORT"; then
+            NEEDS_FLASH=0
         else
-            echo "[warn] arduino-cli and firmware/prebuilt/flash_unix.sh not found — launching desktop app..."
+            echo "[board] Board on $DETECTED_PORT needs ShrikeFly Q8V16 firmware — flashing now..."
+            if [[ "$PORT_ARG" == "auto" ]]; then
+                UART_PORT="$("$PY_BIN" -c 'from desktop.serial_link import detect_board_port; print(detect_board_port(prefer="uart") or "")')"
+                [[ -n "$UART_PORT" ]] && DETECTED_PORT="$UART_PORT"
+            fi
         fi
-    else
-        echo "[flash] Flashing ESP32-S3 firmware + Q8V16 brain on $DETECTED_PORT..."
-        if ! "$PY_BIN" "$ROOT_DIR/tools/build_firmware.py" \
-                --sfly "$ROOT_DIR/build/model_q8v16.sfly" \
-                --port "$DETECTED_PORT" \
-                --cli "$ARDUINO_CLI_BIN"; then
-            if [[ "$DETECTED_PORT" == *usbmodem* && -t 0 ]]; then
-                echo ""
-                echo "[flash] Native USB bootloader entry failed on $DETECTED_PORT."
-                read -r -p "Hold BOOT, tap RST on Shrike, then press Enter to retry (or type 's' to skip flash): " ans
-                if [[ "${ans:-}" != "s" && "${ans:-}" != "S" ]]; then
-                    "$PY_BIN" "$ROOT_DIR/tools/build_firmware.py" \
-                        --sfly "$ROOT_DIR/build/model_q8v16.sfly" \
-                        --port "$DETECTED_PORT" \
-                        --cli "$ARDUINO_CLI_BIN"
+    fi
+
+    if [[ "$NEEDS_FLASH" -eq 1 && -n "$DETECTED_PORT" ]]; then
+        if [[ "$USE_PREBUILT" -eq 1 || -z "$ARDUINO_CLI_BIN" || ! -x "$ARDUINO_CLI_BIN" ]]; then
+            if [[ -x "$ROOT_DIR/firmware/prebuilt/flash_unix.sh" ]]; then
+                echo "[flash] Using prebuilt ESP32-S3 binaries (no Arduino IDE compile needed) on $DETECTED_PORT..."
+                if ! "$ROOT_DIR/firmware/prebuilt/flash_unix.sh" "$DETECTED_PORT"; then
+                    echo "[warn] Prebuilt flash did not complete (check BOOT+RST or esptool); launching desktop app..."
                 fi
             else
-                echo "[warn] Board flash did not complete (check BOOT+RST or UART port); launching desktop app..."
+                echo "[warn] arduino-cli and firmware/prebuilt/flash_unix.sh not found — launching desktop app..."
+            fi
+        else
+            echo "[flash] Flashing ESP32-S3 firmware + Q8V16 brain on $DETECTED_PORT..."
+            if ! "$PY_BIN" "$ROOT_DIR/tools/build_firmware.py" \
+                    --sfly "$ROOT_DIR/build/model_q8v16.sfly" \
+                    --port "$DETECTED_PORT" \
+                    --cli "$ARDUINO_CLI_BIN"; then
+                if [[ "$DETECTED_PORT" == *usbmodem* && -t 0 ]]; then
+                    echo ""
+                    echo "[flash] Native USB bootloader entry failed on $DETECTED_PORT."
+                    read -r -p "Hold BOOT, tap RST on Shrike, then press Enter to retry (or type 's' to skip flash): " ans
+                    if [[ "${ans:-}" != "s" && "${ans:-}" != "S" ]]; then
+                        "$PY_BIN" "$ROOT_DIR/tools/build_firmware.py" \
+                            --sfly "$ROOT_DIR/build/model_q8v16.sfly" \
+                            --port "$DETECTED_PORT" \
+                            --cli "$ARDUINO_CLI_BIN"
+                    fi
+                else
+                    echo "[warn] Board flash did not complete (check BOOT+RST or UART port); launching desktop app..."
+                fi
             fi
         fi
     fi

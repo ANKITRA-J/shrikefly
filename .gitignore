@@ -14,6 +14,7 @@ build/
 desktop_cpp/third_party/
 firmware/shrike_fly/data/model.sfly
 results/behavior/*.jsonl
+*.mp4
 *.elf
 *.bin
 !firmware/prebuilt/*.bin
