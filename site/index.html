@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Putting 4,800 Real Fruit Fly Neurons Inside 208 KiB of ESP32-S3 SRAM</title>
+  <title>Putting 4,800 Real Fruit Fly Neurons Inside Vicharak Shrike-Fi (512 KiB ESP32-S3 SRAM)</title>
   <meta name="author" content="Ankit Raj" />
-  <meta name="description" content="How I extracted two biological circuits from FlyWire v783, chose ESP32-S3 standalone over ForgeFPGA, quantized to Q8V16 fixed-point C++, and built a 1.3 MB native OpenGL Control Center." />
+  <meta name="description" content="How I extracted two biological circuits from FlyWire v783, chose ESP32-S3 standalone over ForgeFPGA, quantized to Q8V16 fixed-point C++ using 208 KiB of the board's 512 KiB SRAM, and built a 1.3 MB native OpenGL Control Center." />
   <link rel="canonical" href="https://sunny-biscotti-57d9c7.netlify.app/" />
   <meta property="og:type" content="article" />
-  <meta property="og:title" content="Putting 4,800 Real Fruit Fly Neurons Inside 208 KiB of ESP32-S3 SRAM" />
-  <meta property="og:description" content="How I extracted two biological circuits from FlyWire v783, rejected FPGA offload in favor of Q8V16 fixed-point ESP32-S3 execution, and built a native 1.3 MB C++/OpenGL Control Center." />
+  <meta property="og:title" content="Putting 4,800 Real Fruit Fly Neurons Inside Vicharak Shrike-Fi (512 KiB ESP32-S3 SRAM)" />
+  <meta property="og:description" content="How I extracted two biological circuits from FlyWire v783, rejected FPGA offload in favor of Q8V16 fixed-point ESP32-S3 execution using 208 KiB of the board's 512 KiB SRAM, and built a native 1.3 MB C++/OpenGL Control Center." />
   <meta property="og:url" content="https://sunny-biscotti-57d9c7.netlify.app/" />
   <meta property="og:image" content="https://sunny-biscotti-57d9c7.netlify.app/assets/live_evasion.png" />
   <link rel="stylesheet" href="styles.css" />
@@ -34,9 +34,9 @@
     <article>
       <header class="hero">
         <div class="eyebrow">FlyWire FAFB v783 &bull; Q8V16 Fixed-Point SNN &bull; Vicharak Shrike-Fi</div>
-        <h1>Putting 4,800 Real Fruit Fly Neurons Inside 208 KiB of ESP32-S3 SRAM</h1>
+        <h1>Putting 4,800 Real Fruit Fly Neurons Inside an ESP32-S3 (512 KiB SRAM)</h1>
         <p class="lead">
-          Most embedded neural projects cheat slightly: the laptop does the heavy simulation, while the microcontroller mostly acts as a serial I/O adapter. For <strong>ShrikeFly</strong>, I flipped that split completely. My macOS app is strictly a virtual arena, sensory generator, and telemetry oscilloscope, while every membrane leak, synaptic spike, heading vector decode, and escape decision runs natively inside internal SRAM on a <strong>Vicharak Shrike-Fi (ESP32-S3 @ 240 MHz)</strong> with PSRAM disabled.
+          Most embedded neural projects cheat slightly: the laptop does the heavy simulation, while the microcontroller mostly acts as a serial I/O adapter. For <strong>ShrikeFly</strong>, I flipped that split completely. My macOS app is strictly a virtual arena, sensory generator, and telemetry oscilloscope, while every membrane leak, synaptic spike, heading vector decode, and escape decision runs natively inside the <strong>512 KiB internal SRAM</strong> (using <code>208.35 KiB</code> of the <code>280.6 KiB</code> allocatable DRAM headroom, leaving <code>~92.4 KiB</code> free heap) on a <strong>Vicharak Shrike-Fi (ESP32-S3FN8 @ 240 MHz)</strong> with zero PSRAM.
         </p>
 
         <ul class="stats-grid">
@@ -49,8 +49,8 @@
             <span class="stat-label">Quantized .sfly image (Q8V16)</span>
           </li>
           <li class="stat-card">
-            <strong class="stat-value">208.35 KiB</strong>
-            <span class="stat-label">Internal SRAM (0 PSRAM)</span>
+            <strong class="stat-value">208 / 512 KiB</strong>
+            <span class="stat-label">Brain footprint in board SRAM</span>
           </li>
           <li class="stat-card">
             <strong class="stat-value">855 &mu;s / 1.46 ms</strong>
@@ -119,7 +119,7 @@
       <section id="quantization">
         <h2>Pruning Traps &amp; Why INT4 Collapsed While Q8V16 Held</h2>
         <p>
-          Continuous <code>FP32</code> arrays for this 4,800-neuron graph take <strong><code>528.5 KiB</code></strong> &mdash; too close to the ceiling once FreeRTOS task stacks, LittleFS, and USB CDC buffers sit in internal DRAM. Under <code>target_normalized</code> calibration (separately scaling excitatory sum toward <code>7.2</code> and inhibitory sum toward <code>6.5</code> with <code>alpha_q15 = 29648</code>, threshold <code>4096</code>, lower bound <code>-8192</code>, and a 2-step refractory period), I swept pruning thresholds and bit widths (<code>Q8V16</code>, <code>Q8V8</code>, <code>Q4V16</code>, <code>Q4V8</code>, <code>Q2V16</code>).
+          The Vicharak Shrike-Fi's <code>ESP32-S3FN8</code> provides <strong>512 KiB of total internal SRAM</strong> (shared across IRAM, cache, and <code>327,680 B</code> / <code>320 KiB</code> of data DRAM — leaving <code>280.64 KiB</code> free heap at boot after static drivers/globals load). Continuous <code>FP32</code> arrays for this 4,800-neuron graph take <strong><code>528.5 KiB</code></strong> &mdash; exceeding the entire chip's SRAM before FreeRTOS, LittleFS, or USB CDC buffers even start. Under <code>target_normalized</code> calibration (separately scaling excitatory sum toward <code>7.2</code> and inhibitory sum toward <code>6.5</code> with <code>alpha_q15 = 29648</code>, threshold <code>4096</code>, lower bound <code>-8192</code>, and a 2-step refractory period), I swept pruning thresholds and bit widths (<code>Q8V16</code>, <code>Q8V8</code>, <code>Q4V16</code>, <code>Q4V8</code>, <code>Q2V16</code>).
         </p>
         <p>
           The pruning sweep uncovered a major trap: setting a blanket <code>min_syn = 10</code> synapse floor shrunk SRAM down to <code>166.1 KiB</code>, <strong>but threw off compass accuracy to <code>49.24&deg;</code> MAE</strong> because weaker core recurrent synapses disappeared. Keeping core biological pathways intact down to <code>min_syn = 3</code> (preserving <code>14,427</code> critical exceptions for a final count of <strong><code>46,438</code> directed edges</strong>, or <code>56.87%</code> of retained biological contacts) pulled held-out cue error straight down to <strong><code>4.32&deg;</code> MAE</strong>.
@@ -151,7 +151,7 @@
           To keep SNN ticks completely decoupled from serial framing stalls, the firmware pins neural simulation strictly to <strong>Core 1</strong> while reserving <strong>Core 0</strong> for USB and UART I/O. Inside <code>lif_kernel.cpp</code>, pre-synaptic spikes sit packed into <code>150</code> 32-bit words (<code>4,800</code> bits). Each tick masks out lesioned cells in hardware registers (<code>prev_w &amp; ~ablated_w</code>) and scans active axons directly using CPU <code>__builtin_ctz</code> trailing-zero instructions, bypassing quiet neurons completely. Neurons sitting at zero voltage with empty refractory timers and no external input skip leaky integration arithmetic on a branchless fast path. Both sensory tuning and circular-mean <code>EPG</code> vector reconstruction run through pure integer <code>Q12</code> cosine and centidegree <code>atan2</code> lookup tables, leaving zero floating-point calls in the loop.
         </p>
         <p>
-          On boot, LittleFS reads <code>/model.sfly</code> straight into one contiguous internal-DRAM buffer (<code>sf_load_sfly_from_buffer</code>) with 4-byte aligned Compressed Sparse Row (<code>CSR</code>) arrays verified by per-section CRC-32/ISO-HDLC checksums and an embedded SHA-256 fingerprint. The whole compiled Arduino sketch uses <strong><code>360,022 B</code> Flash (10%)</strong> and <strong><code>40,304 B</code> static DRAM (12%)</strong>, leaving ~<code>94.6 KiB</code> free heap while both SNN and I/O run simultaneously. Meanwhile, Core 0 listens on both CH9102 UART (<code>460800</code> baud) and Native USB CDC, streaming compact telemetry (<code>~4 kB/s</code> at 33 Hz) and on-demand <code>600</code>-byte full-brain spike rasters.
+          On boot, LittleFS reads <code>/model.sfly</code> straight into one contiguous internal-DRAM buffer (<code>sf_load_sfly_from_buffer</code>) with 4-byte aligned Compressed Sparse Row (<code>CSR</code>) arrays verified by per-section CRC-32/ISO-HDLC checksums and an embedded SHA-256 fingerprint. The whole compiled Arduino sketch uses <strong><code>360,022 B</code> Flash (10%)</strong> and <strong><code>40,304 B</code> static DRAM (12%)</strong>, leaving <code>~92.4 KiB</code> (<code>94,648 B</code>) free heap while both SNN and I/O run simultaneously. Meanwhile, Core 0 listens on both CH9102 UART (<code>460800</code> baud) and Native USB CDC, streaming compact telemetry (<code>~4 kB/s</code> at 33 Hz) and on-demand <code>600</code>-byte full-brain spike rasters.
         </p>
         <p>
           On the laptop side, I initially built a Python/Ursina 3D viewer, which suffered from garbage-collection hitches, slow frame pacing during dense USB bursts, and clunky 3D camera controls. I scrapped Python at runtime and rebuilt the entire desktop suite from scratch in <strong>C++17, Objective-C++ (Cocoa), OpenGL 3.2 Core, and Dear ImGui</strong> (<code>4,504</code> LOC compiling to a single <code>1.3 MB</code> ARM64 binary). Network TX/RX now lives on non-blocking background threads, while the OpenGL viewport batches all 4,800 somas in a single dynamic VBO upload with traveling phase-shifted axon pulses, eye-level compass zoom, and screen-space projection so clicking any 3D cell slices that functional circuit live on the ESP32-S3.
@@ -204,7 +204,7 @@
       <section id="future">
         <h2>Future Scope: Using Flash Memory to Swap Brain Circuits</h2>
         <p>
-          Fitting 4,800 neurons into <code>208.35 KiB</code> of internal SRAM leaves around <code>85&ndash;94 KiB</code> of free internal heap. Meanwhile, the complete adult <em>Drosophila</em> connectome contains <strong>139,248 neurons</strong> and over 15 million directed pairs &mdash; roughly 29&times; larger than any microcontroller's internal SRAM if loaded all at once.
+          Fitting 4,800 neurons into <code>208.35 KiB</code> out of the ESP32-S3's <strong>512 KiB internal SRAM</strong> leaves around <code>92.4 KiB</code> (<code>94,648 B</code>) of free internal heap. Meanwhile, the complete adult <em>Drosophila</em> connectome contains <strong>139,248 neurons</strong> and over 15 million directed pairs &mdash; roughly 29&times; larger than any microcontroller's internal SRAM if loaded all at once.
         </p>
         <p>
           Trying to compress weights down into broken 2-bit approximations doesn't solve this without losing real behavior. Instead, the cleanest architectural next step uses what is already sitting right on the board: the <strong>8 MB onboard SPI Flash acting as a modular brain cartridge bank</strong>. Because <code>model_loader.cpp</code> already validates and loads self-contained <code>.sfly</code> images dynamically from LittleFS into SRAM via CRC-32 checksums, one stock 8 MB flash chip can store <strong>10&ndash;15+ distinct connectome lobes</strong> (~<code>175&ndash;300 KiB</code> each) and hot-swap them cleanly as behavioral context shifts.

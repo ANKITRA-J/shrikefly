@@ -1,10 +1,10 @@
-# Putting 4,800 Real Fruit Fly Neurons Inside 208 KiB of ESP32-S3 SRAM
+# Putting 4,800 Real Fruit Fly Neurons Inside an ESP32-S3 (512 KiB SRAM)
 
 *How I extracted two biological circuits from FlyWire v783, chose ESP32-S3 standalone execution over ForgeFPGA, replaced a Python prototype with a 1.3 MB C++/OpenGL Control Center, and how Flash bank-switching can scale toward a whole insect brain.*
 
 ---
 
-Most embedded neural demos cheat slightly: the laptop does the real simulation while the microcontroller mostly shuttles serial telemetry. For **ShrikeFly**, I flipped that split cleanly. My macOS app acts strictly as a virtual arena, sensory generator, and real-time oscilloscope, while **every membrane leak, synaptic spike, heading vector decode, and escape decision** executes natively inside internal SRAM on a **Vicharak Shrike-Fi (ESP32-S3 @ 240 MHz)** with PSRAM disabled.
+Most embedded neural demos cheat slightly: the laptop does the real simulation while the microcontroller mostly shuttles serial telemetry. For **ShrikeFly**, I flipped that split cleanly. My macOS app acts strictly as a virtual arena, sensory generator, and real-time oscilloscope, while **every membrane leak, synaptic spike, heading vector decode, and escape decision** executes natively inside the **512 KiB internal SRAM** (`208.35 KiB` brain + state footprint inside `280.64 KiB` allocatable boot DRAM, leaving `~92.4 KiB` free heap) on a **Vicharak Shrike-Fi (`ESP32-S3FN8` @ 240 MHz)** with PSRAM disabled.
 
 Here is my build log — why I rejected the onboard FPGA in favor of the ESP32-S3, how pruning and quantization behaved on real connectome edges, four hardware bugs I had to fix, and how Flash cartridge swapping opens the door to complete whole-brain behavior on $10 silicon.
 
@@ -41,7 +41,7 @@ During extraction, three biological constraints proved essential. I kept choline
 
 ## 3. Why `INT4` Collapsed While `Q8V16` Held (`57/57` Tests Passing)
 
-Continuous `FP32` arrays for this subgraph require **`528.5 KiB`** — too cramped inside internal SRAM once FreeRTOS stacks, LittleFS, and USB CDC buffers load. Under `target_normalized` calibration (excitatory target `7.2`, inhibitory target `6.5`, `alpha_q15 = 29648`, threshold `4096`, lower bound `-8192`, `2`-step refractory period), my pruning and precision sweeps (`results/quantization/quant_sweep_results.json`) uncovered two sharp failure modes:
+Continuous `FP32` arrays for this subgraph require **`528.5 KiB`** — exceeding the `ESP32-S3FN8`'s entire **`512 KiB` internal SRAM** (split across IRAM, cache, and `327,680 B` / `320 KiB` of DRAM, leaving `280.64 KiB` free at boot after static drivers load). Under `target_normalized` calibration (excitatory target `7.2`, inhibitory target `6.5`, `alpha_q15 = 29648`, threshold `4096`, lower bound `-8192`, `2`-step refractory period), my pruning and precision sweeps (`results/quantization/quant_sweep_results.json`) uncovered two sharp failure modes:
 
 - **Uniform `min_syn = 10` pruning degraded compass tracking to `49.24°` MAE** by wiping out weaker core CX synapses. Preserving essential pathways down to `min_syn = 3` (`14,427` core exceptions kept -> **`46,438` directed edges**, `56.87%` of retained biological contacts) pulled held-out cue error cleanly down to **`4.32°` MAE** inside **`208.35 KiB`** SRAM (`173.63 KiB` `.sfly` + `35.5 KiB` state).
 - **`INT4` (`Q4V16`) collapsed completely:** Under P99 calibration (`weight_unit = 155`), 4-bit weights quantized **`62.5%` of all edges to zero**, destroying sparse `LPLC2 -> GF` connections (`0%` escape detection, `180°` cue MAE).
@@ -58,7 +58,7 @@ Inside `firmware/shrike_fly/`, **Core 1** owns a timer-paced `1 ms` SNN task (`s
 
 - **Bitset + `__builtin_ctz` Sparse Propagation:** All 4,800 pre-synaptic spikes sit packed into `150` `uint32_t` words. Each step masks out ablated stroke cells (`prev_w & ~ablated_w`) and jumps directly to firing axons via CPU trailing-zero scans, skipping silent cells entirely.
 - **Zero-Cost Resting Fast-Path & LUT Trig:** Neurons at resting `0` voltage with empty refractory timers and no external input skip leaky integration math altogether. Landmark cosines and circular `EPG` `atan2` vector averaging run strictly with integer `Q12` and centidegree lookup tables (`sensory.cpp`, `decoder.cpp`).
-- **Zero-Copy `.sfly` Boot Verification:** LittleFS loads `/model.sfly` straight into one contiguous internal-DRAM block checked by per-section CRC-32 and an embedded SHA-256 fingerprint verified during every USB `HELLO`. Compiled binary size is **`360,022 B` Flash (10%)** and **`40,304 B` static DRAM (12%)**, keeping ~`94.6 KiB` free heap.
+- **Zero-Copy `.sfly` Boot Verification:** LittleFS loads `/model.sfly` straight into one contiguous internal-DRAM block checked by per-section CRC-32 and an embedded SHA-256 fingerprint verified during every USB `HELLO`. Compiled binary size is **`360,022 B` Flash (10%)** and **`40,304 B` static DRAM (12%)**, keeping **`~92.4 KiB` (`94,648 B`)** free heap.
 
 Meanwhile, Core 0 polls both CH9102 UART (`460800` baud) and Native USB CDC, streaming `~4 kB/s` telemetry at 33 Hz plus on-demand `600`-byte full-brain spike rasters. On the desktop side, moving off Ursina/Python into native **`C++17 + OpenGL 3.2 + Dear ImGui`** eliminated Python GC freezes and unlocked single-VBO `4,800`-neuron rendering with traveling axon signal packets, eye-level compass zoom, and direct 3D click-to-lesion neuroanatomy tooltips.
 
@@ -88,7 +88,7 @@ Four concrete hardware bugs surfaced during bring-up:
 
 ## 6. Future Scope: Using Flash Memory to Swap Brain Circuits
 
-My 4,800-neuron `Q8V16` model fits inside **`208.35 KiB` of internal SRAM** with ~`85–94 KiB` heap remaining, whereas the complete adult *Drosophila* connectome (~`139,248` neurons) is roughly **29×** too big for microcontroller SRAM all at once.
+My 4,800-neuron `Q8V16` model fits cleanly inside **`208.35 KiB`** out of the board's **`512 KiB` internal SRAM** with **`~92.4 KiB` (`94,648 B`)** free heap remaining, whereas the complete adult *Drosophila* connectome (~`139,248` neurons) is roughly **29×** too big for microcontroller SRAM all at once.
 
 Instead of crushing synaptic weights down to broken 2-bit approximations, the practical path forward turns the Shrike-Fi's **8 MB SPI Flash into a swappable brain cartridge bank**:
 

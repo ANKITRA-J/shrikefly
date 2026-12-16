@@ -1,8 +1,22 @@
 # ShrikeFly — Quantized Biological Fly Brain SNN on Vicharak Shrike-Fi (ESP32-S3)
 
-**ShrikeFly** brings an authentic biological neural circuit to microcontroller hardware: it extracts a **4,800-neuron, 46,438-synapse** *Drosophila melanogaster* brain circuit from the **FlyWire FAFB v783** whole-brain connectome, **quantizes it from `FP32` down to `Q8V16` fixed-point integer math** (`INT8` synaptic weights, `INT16` voltages, `INT32` accumulators), and runs it live inside the **208.35 KiB internal SRAM** of a **Vicharak Shrike-Fi (ESP32-S3 @ 240 MHz)** — with zero PSRAM and zero cloud/GPU dependency.
+![ShrikeFly Live USB Control Center showing Giant Fiber predator evasion in 306 ms](site/assets/live_evasion.png)
 
-Your Mac acts purely as the **Control Center & sensory/body interface** via a native **`1.3M` C++/OpenGL/ImGui desktop app** (`build/ShrikeFlyControl`), while **100% of neural spiking, synaptic propagation, lesioning/strokes, heading decoding, and escape decisions happen on the ESP32-S3**.
+**ShrikeFly** brings an authentic biological neural circuit to microcontroller hardware: it extracts a **4,800-neuron, 46,438-synapse** *Drosophila melanogaster* brain circuit from the **FlyWire FAFB v783** whole-brain connectome, **quantizes it from `FP32` down to `Q8V16` fixed-point integer math** (`INT8` synaptic weights, `INT16` voltages, `INT32` accumulators), and runs it live inside the **512 KiB internal SRAM** (`208.35 KiB` brain + state footprint inside `280.64 KiB` allocatable boot DRAM, leaving **`~92.4 KiB`** free runtime heap) of a **Vicharak Shrike-Fi (`ESP32-S3FN8` @ 240 MHz)** — with zero PSRAM and zero cloud/GPU dependency.
+
+Your Mac acts purely as the **Control Center & sensory/body interface** via a native **`1.3M` C++/OpenGL/ImGui desktop app** (`build/ShrikeFlyControl` — no Python/Ursina at runtime), while **100% of neural spiking, synaptic propagation, lesioning/strokes, heading decoding, and escape decisions happen on the ESP32-S3**.
+
+---
+
+## Screenshots & Quantization Charts
+
+| Live USB Predator Evasion (`306 ms`) | Acute Stroke & 3D Lesion Masking |
+|---|---|
+| ![Live USB Evasion](site/assets/live_evasion.png) | ![Stroke Simulation](site/assets/stroke_lesion.png) |
+
+| Release 6-Panel Control Center (`Clear Bump` Dial) | Pruning & Quantization Frontier (`Q8V16` vs `Q4/Q2`) |
+|---|---|
+| ![Control Center Overview](site/assets/ui_overview.png) | ![Quantization Sweep](site/assets/quant_sweep.png) |
 
 ---
 
@@ -11,7 +25,7 @@ Your Mac acts purely as the **Control Center & sensory/body interface** via a na
 Instead of training a black-box statistical model from scratch, ShrikeFly compiles real biological connectome wiring directly into a deterministic **Spiking Neural Network (SNN)**:
 
 - **Real Biological Circuits (`FlyWire v783`):** Combines the **Central Complex Heading Compass** (`EPG`, `PEN`, `Delta7`, `ER` sun landmark & `PFL` L/R leg steering) with the **Visual Looming Escape Reflex** (`LPLC2/LC4` eyes -> `2` **Giant Fiber (`GF`)** jump-takeoff command neurons).
-- **`FP32` -> `Q8V16` Quantization (`2.5×+` Memory Reduction):** Compresses full-precision connectome storage (`528.5 KiB` FP32) down to a **`173.63 KiB`** CRC-verified `.sfly` image (`model_q8v16.sfly`) + **`35.5 KiB`** runtime state (`208.35 KiB` total internal SRAM), verified bit-exact across **`57/57`** parity tests between Python reference, host C++, and ESP32-S3 firmware.
+- **`FP32` -> `Q8V16` Quantization (`2.5×+` Memory Reduction):** Compresses full-precision connectome storage (`528.5 KiB` FP32 — which cannot fit alongside IRAM/RTOS/USB overhead in the chip's `512 KiB` total internal SRAM / `280.64 KiB` boot DRAM) down to a **`173.63 KiB`** CRC-verified `.sfly` image (`model_q8v16.sfly`) + **`35.5 KiB`** runtime state (**`208.35 KiB`** used, leaving `94,648 B` free heap), verified bit-exact across **`57/57`** parity tests between Python reference, host C++, and ESP32-S3 firmware.
 - **Hardware-Native Execution on Vicharak Shrike-Fi:** Core 1 executes the SNN kernel continuously while Core 0 streams **COBS + CRC-32/ISO-HDLC** binary telemetry, 37-cluster firing rates, and optional **4,800-bit per-neuron spike rasters** over USB to macOS.
 
 ---
@@ -25,8 +39,8 @@ Offline Pipeline (tools/ + reference/)
     -> compile_model.py    : Quantizes FP32 -> Q8V16 (173.63 KiB build/model_q8v16.sfly)
     -> validate_graph.py   : CRC-32 / SHA-256, CSR, and C++ memory layout checks
 
-Live Edge Brain — Vicharak Shrike-Fi (ESP32-S3 @ 240 MHz, 8 MB Flash, PSRAM Off)
-  LittleFS (/model.sfly) -> Zero-Copy Internal SRAM Loader (208.35 KiB total)
+Live Edge Brain — Vicharak Shrike-Fi (ESP32-S3FN8 @ 240 MHz, 512 KiB SRAM, 8 MB Flash, 0 PSRAM)
+  LittleFS (/model.sfly) -> Zero-Copy Internal DRAM Loader (208.35 KiB used of 280.64 KiB boot heap; ~92.4 KiB free)
     -> Core 1 : Deterministic Q8V16 LIF Spiking Kernel + Sensory + Motor/Compass Decode
     -> Core 0 : Non-blocking COBS + CRC-32 Binary Protocol v1 over USB (CDC / UART)
 
@@ -121,7 +135,7 @@ You don't need Arduino IDE, `arduino-cli`, `mklittlefs`, or Python compilation s
 | Connectome Dataset | FlyWire FAFB `v783` | `data/processed/extraction_report.json` |
 | Pruned Deployed Graph | **4,800 neurons**, **46,438 directed edges** (`56.9%` raw contacts) | `data/processed/manifest.json` |
 | Quantized Binary Size (`Q8V16`) | **173.63 KiB** (`build/model_q8v16.sfly`) | `data/processed/manifest.json` |
-| Internal SRAM Footprint (`model + state`) | **208.35 KiB** (down from `528.5 KiB` FP32, `0` PSRAM) | `data/processed/manifest.json`, `results/quantization/` |
+| Board Internal SRAM (`ESP32-S3FN8`) | **512 KiB** total SRAM (`280.64 KiB` allocatable DRAM at boot, `0` PSRAM); **208.35 KiB** used (`~92.4 KiB` free heap) vs `528.5 KiB` FP32 | `docs/hardware_results.md`, `results/quantization/` |
 | Native C++ Desktop Binary | **1.3M** Mach-O `arm64` (`4,504` LOC in `desktop_cpp/src/`) | `build/ShrikeFlyControl` |
 | ESP32-S3 Firmware Footprint | **2,101** LOC (`360,022 B` Flash `10%`, `40,304 B` static DRAM `12%`) | `docs/hardware_results.md` |
 | On-Board ESP32-S3 Runtime (`240 MHz`) | Idle: **`855 µs` (`0` missed)**; Burst: **`1,457 µs` (`0` dropped frames)** | `results/hardware/board_probe.json` |

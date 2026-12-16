@@ -1,12 +1,13 @@
 # ShrikeFly Hardware Build, Memory Fit & Benchmark Report
 
 ## 1. ESP32-S3 Firmware Build (`arduino-cli`)
-- **Board Hardware Probed**: Vicharak Shrike-Fi (`ESP32-S3 QFN56 rev v0.2`, `240 MHz`, `40 MHz` XTAL, `Embedded Flash 8MB (XMC)` `DIO`, MAC `ac:a7:04:03:fa:74`, CH9102 USB-UART at `/dev/cu.usbserial-5C3D1022851`)
+- **Board Hardware Probed**: Vicharak Shrike-Fi (`ESP32-S3FN8 QFN56 rev v0.2`, `240 MHz`, `40 MHz` XTAL, `512 KiB` total internal SRAM split across IRAM/cache and `327,680 B` allocatable DRAM, `Embedded Flash 8MB (XMC)` `DIO`, MAC `ac:a7:04:03:fa:74`, CH9102 USB-UART at `/dev/cu.usbserial-5C3D1022851`)
 - **Target FQBN**: `esp32:esp32:esp32s3:CDCOnBoot=default,UploadSpeed=460800,FlashMode=dio,LoopCore=0,EventsCore=0,FlashSize=8M,PartitionScheme=default_8MB,PSRAM=disabled`
 - **Arduino Core**: `esp32:esp32 3.3.12` (Xtensa-LX7 @ 240 MHz; LIF kernel compiled with `-O3`)
-- **Wireless / FPGA Status**: Wi-Fi/BLE unlinked; ForgeFPGA (`SLG47910`) disabled (`backend = 0`, ESP32-S3 standalone per Spec Section 12).
+- **Wireless / FPGA Status**: Wi-Fi/BLE unlinked; ForgeFPGA (`SLG47910`) disabled (`backend = 0`, ESP32-S3 standalone).
 - **Compiled Footprint (`build/live_flash.log`)**:
   - Program storage (Flash): **`360,022 bytes` (`10%`)** of `3,342,336` bytes (LittleFS `model.sfly` at `0x670000`)
+  - Total chip internal SRAM: **`512 KiB`** (no PSRAM; IRAM/cache reserve leaves `327,680 B` / `320 KiB` DRAM)
   - Static global/BSS DRAM: **`40,304 bytes` (`12%`)** of `327,680` bytes internal DRAM
   - Free internal DRAM available at boot before setup allocs: **`287,376 bytes` (`280.64 KiB`)**
 
